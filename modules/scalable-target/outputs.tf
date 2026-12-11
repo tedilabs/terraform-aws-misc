@@ -86,9 +86,13 @@ output "target_tracking_policies" {
         }
         : null
       )
-      scale_in_enabled   = !policy.target_tracking_scaling_policy_configuration[0].disable_scale_in
-      scale_in_cooldown  = policy.target_tracking_scaling_policy_configuration[0].scale_in_cooldown
-      scale_out_cooldown = policy.target_tracking_scaling_policy_configuration[0].scale_out_cooldown
+      scale_in = {
+        enabled         = !policy.target_tracking_scaling_policy_configuration[0].disable_scale_in
+        cooldown_period = policy.target_tracking_scaling_policy_configuration[0].scale_in_cooldown
+      }
+      scale_out = {
+        cooldown_period = policy.target_tracking_scaling_policy_configuration[0].scale_out_cooldown
+      }
     }
   }
 }

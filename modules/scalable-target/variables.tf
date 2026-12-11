@@ -114,9 +114,11 @@ variable "target_tracking_policies" {
       (Optional) `dimensions` - A map of the dimensions of the metric. Defaults to `{}`.
       (Optional) `statistic` - The statistic of the metric. Valid values are `Average`, `Minimum`, `Maximum`, `SampleCount` and `Sum`. Defaults to `Average`.
       (Optional) `unit` - The unit of the metric.
-    (Optional) `scale_in_enabled` - Whether the policy can scale in. If `false`, the policy only scales out and does not create the alarm for scale-in. Defaults to `true`.
-    (Optional) `scale_in_cooldown` - The amount of time, in seconds, after a scale-in activity completes before another scale-in activity can start. If not provided, the default of the service is used.
-    (Optional) `scale_out_cooldown` - The amount of time, in seconds, after a scale-out activity completes before another scale-out activity can start. If not provided, the default of the service is used.
+    (Optional) `scale_in` - The configuration for the scale-in of the policy. `scale_in` as defined below.
+      (Optional) `enabled` - Whether the policy can scale in. If `false`, the policy only scales out and does not create the alarm for scale-in. Defaults to `true`.
+      (Optional) `cooldown_period` - The amount of time, in seconds, during which another scale-in is blocked after a scale-in activity. A scale-out during this period ends it. If not provided, the default of the service is used, such as `300` for ECS and `0` for DynamoDB.
+    (Optional) `scale_out` - The configuration for the scale-out of the policy. `scale_out` as defined below.
+      (Optional) `cooldown_period` - The amount of time, in seconds, to wait for the capacity added by a scale-out activity to take effect. During this period, the policy scales out again only if it needs more capacity than the previous scale-out added. If not provided, the default of the service is used, such as `300` for ECS and `0` for DynamoDB.
   EOF
   type = list(object({
     name         = string
@@ -132,9 +134,13 @@ variable "target_tracking_policies" {
       statistic  = optional(string, "Average")
       unit       = optional(string)
     }))
-    scale_in_enabled   = optional(bool, true)
-    scale_in_cooldown  = optional(number)
-    scale_out_cooldown = optional(number)
+    scale_in = optional(object({
+      enabled         = optional(bool, true)
+      cooldown_period = optional(number)
+    }), {})
+    scale_out = optional(object({
+      cooldown_period = optional(number)
+    }), {})
   }))
   default  = []
   nullable = false

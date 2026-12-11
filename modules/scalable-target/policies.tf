@@ -18,10 +18,11 @@ resource "aws_appautoscaling_policy" "target_tracking" {
   policy_type = "TargetTrackingScaling"
 
   target_tracking_scaling_policy_configuration {
-    target_value       = each.value.target_value
-    disable_scale_in   = !each.value.scale_in_enabled
-    scale_in_cooldown  = each.value.scale_in_cooldown
-    scale_out_cooldown = each.value.scale_out_cooldown
+    target_value = each.value.target_value
+
+    disable_scale_in   = !each.value.scale_in.enabled
+    scale_in_cooldown  = each.value.scale_in.cooldown_period
+    scale_out_cooldown = each.value.scale_out.cooldown_period
 
     dynamic "predefined_metric_specification" {
       for_each = each.value.predefined_metric != null ? [each.value.predefined_metric] : []
@@ -45,10 +46,11 @@ resource "aws_appautoscaling_policy" "target_tracking" {
 
         dynamic "dimensions" {
           for_each = metric.value.dimensions
+          iterator = dimension
 
           content {
-            name  = dimensions.key
-            value = dimensions.value
+            name  = dimension.key
+            value = dimension.value
           }
         }
       }
