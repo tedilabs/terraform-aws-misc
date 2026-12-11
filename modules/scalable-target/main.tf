@@ -14,14 +14,6 @@ locals {
   } : {}
 }
 
-locals {
-  policy_names = concat(
-    var.target_tracking_policies[*].name,
-    var.step_scaling_policies[*].name,
-    var.predictive_scaling_policies[*].name,
-  )
-}
-
 
 ###################################################
 # Scalable Target
@@ -52,13 +44,6 @@ resource "aws_appautoscaling_target" "this" {
     local.module_tags,
     var.tags,
   )
-
-  lifecycle {
-    precondition {
-      condition     = length(local.policy_names) == length(distinct(local.policy_names))
-      error_message = "The names of `target_tracking_policies`, `step_scaling_policies` and `predictive_scaling_policies` must be unique across all of them."
-    }
-  }
 }
 
 
