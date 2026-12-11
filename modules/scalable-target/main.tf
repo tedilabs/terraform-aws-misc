@@ -15,6 +15,67 @@ locals {
 }
 
 locals {
+  # Scalable dimensions supported by each service namespace of Application Auto Scaling.
+  # https://docs.aws.amazon.com/autoscaling/application/APIReference/API_RegisterScalableTarget.html
+  scalable_dimensions = {
+    "appstream" = [
+      "appstream:fleet:DesiredCapacity",
+    ]
+    "cassandra" = [
+      "cassandra:table:ReadCapacityUnits",
+      "cassandra:table:WriteCapacityUnits",
+    ]
+    "comprehend" = [
+      "comprehend:document-classifier-endpoint:DesiredInferenceUnits",
+      "comprehend:entity-recognizer-endpoint:DesiredInferenceUnits",
+    ]
+    "custom-resource" = [
+      "custom-resource:ResourceType:Property",
+    ]
+    "dynamodb" = [
+      "dynamodb:table:ReadCapacityUnits",
+      "dynamodb:table:WriteCapacityUnits",
+      "dynamodb:index:ReadCapacityUnits",
+      "dynamodb:index:WriteCapacityUnits",
+    ]
+    "ec2" = [
+      "ec2:spot-fleet-request:TargetCapacity",
+    ]
+    "ecs" = [
+      "ecs:service:DesiredCount",
+    ]
+    "elasticache" = [
+      "elasticache:cache-cluster:Nodes",
+      "elasticache:replication-group:NodeGroups",
+      "elasticache:replication-group:Replicas",
+    ]
+    "elasticmapreduce" = [
+      "elasticmapreduce:instancegroup:InstanceCount",
+    ]
+    "kafka" = [
+      "kafka:broker-storage:VolumeSize",
+    ]
+    "lambda" = [
+      "lambda:function:ProvisionedConcurrency",
+    ]
+    "neptune" = [
+      "neptune:cluster:ReadReplicaCount",
+    ]
+    "rds" = [
+      "rds:cluster:ReadReplicaCount",
+    ]
+    "sagemaker" = [
+      "sagemaker:variant:DesiredInstanceCount",
+      "sagemaker:variant:DesiredProvisionedConcurrency",
+      "sagemaker:inference-component:DesiredCopyCount",
+    ]
+    "workspaces" = [
+      "workspaces:workspacespool:DesiredUserSessions",
+    ]
+  }
+}
+
+locals {
   policy_names = concat(
     var.target_tracking_policies[*].name,
     var.step_scaling_policies[*].name,

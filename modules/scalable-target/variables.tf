@@ -17,24 +17,8 @@ variable "service_namespace" {
   nullable    = false
 
   validation {
-    condition = contains([
-      "appstream",
-      "cassandra",
-      "comprehend",
-      "custom-resource",
-      "dynamodb",
-      "ec2",
-      "ecs",
-      "elasticache",
-      "elasticmapreduce",
-      "kafka",
-      "lambda",
-      "neptune",
-      "rds",
-      "sagemaker",
-      "workspaces",
-    ], var.service_namespace)
-    error_message = "Valid values for `service_namespace` are `appstream`, `cassandra`, `comprehend`, `custom-resource`, `dynamodb`, `ec2`, `ecs`, `elasticache`, `elasticmapreduce`, `kafka`, `lambda`, `neptune`, `rds`, `sagemaker`, `workspaces`."
+    condition     = contains(keys(local.scalable_dimensions), var.service_namespace)
+    error_message = "Valid values for `service_namespace` are ${join(", ", [for namespace in keys(local.scalable_dimensions) : "`${namespace}`"])}."
   }
 }
 
@@ -45,13 +29,15 @@ variable "resource_id" {
 }
 
 variable "scalable_dimension" {
-  description = "(Required) The scalable dimension of the scalable target, in the format `{service-namespace}:{resource-type}:{property}`. For example, `ecs:service:DesiredCount`, `dynamodb:table:ReadCapacityUnits`, `rds:cluster:ReadReplicaCount`, `lambda:function:ProvisionedConcurrency` and `kafka:broker-storage:VolumeSize`."
+  description = "(Required) The scalable dimension of the scalable target, in the format `{service-namespace}:{resource-type}:{property}`. Must be one of the scalable dimensions of `service_namespace`. For example, `ecs:service:DesiredCount`, `dynamodb:table:ReadCapacityUnits`, `rds:cluster:ReadReplicaCount`, `lambda:function:ProvisionedConcurrency` and `kafka:broker-storage:VolumeSize`. Use `custom-resource:ResourceType:Property` for a custom resource."
   type        = string
   nullable    = false
 
   validation {
-    condition     = startswith(var.scalable_dimension, "${var.service_namespace}:")
-    error_message = "`scalable_dimension` must start with `service_namespace` followed by `:`."
+    condition = (!contains(keys(local.scalable_dimensions), var.service_namespace)
+      || contains(lookup(local.scalable_dimensions, var.service_namespace, []), var.scalable_dimension)
+    )
+    error_message = "Valid values for `scalable_dimension` of the `${var.service_namespace}` service namespace are ${join(", ", [for dimension in lookup(local.scalable_dimensions, var.service_namespace, []) : "`${dimension}`"])}."
   }
 }
 
