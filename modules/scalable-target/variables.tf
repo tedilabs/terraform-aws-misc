@@ -304,10 +304,7 @@ variable "predictive_scaling_policies" {
   validation {
     condition = alltrue([
       for policy in var.predictive_scaling_policies :
-      (
-        (policy.max_capacity_breach_behavior == "IncreaseMaxCapacity" && policy.max_capacity_buffer != null)
-        || (policy.max_capacity_breach_behavior != "IncreaseMaxCapacity" && policy.max_capacity_buffer == null)
-      )
+      (policy.max_capacity_breach_behavior == "IncreaseMaxCapacity") == (policy.max_capacity_buffer != null)
     ])
     error_message = "`max_capacity_buffer` is required when `max_capacity_breach_behavior` is `IncreaseMaxCapacity`, and cannot be set otherwise."
   }
