@@ -263,16 +263,16 @@ variable "scheduled_actions" {
   (Optional) A list of scheduled actions for the scalable target. A scheduled action changes `min_capacity` and `max_capacity` of the scalable target at the scheduled time, and scaling policies keep working within the new range. Terraform reverts the range changed by a scheduled action to `min_capacity` and `max_capacity` of this module on the next apply. Each item of `scheduled_actions` as defined below.
     (Required) `name` - The name of the scheduled action. Must be unique in `scheduled_actions`.
     (Required) `schedule` - The schedule of the action. Supports `at(yyyy-mm-ddThh:mm:ss)` for a one-time action, `rate(value unit)` and `cron(fields)` for a recurring action.
-    (Optional) `timezone` - The time zone of `at()` and `cron()` expressions in `schedule`, such as `Asia/Seoul`. Does not apply to `start_time` and `end_time`. Defaults to `UTC`.
-    (Optional) `start_time` - The date and time to start the recurring schedule, in RFC 3339 format such as `2026-01-01T00:00:00Z` or `2026-01-01T09:00:00+09:00`. Not affected by `timezone`.
-    (Optional) `end_time` - The date and time to end the recurring schedule, in RFC 3339 format such as `2026-01-01T00:00:00Z` or `2026-01-01T09:00:00+09:00`. Not affected by `timezone`.
+    (Optional) `timezone` - The time zone of `at()` and `cron()` expressions in `schedule`, such as `Asia/Seoul`. Cannot be set with `start_time` or `end_time`. If not provided, `UTC` is used.
+    (Optional) `start_time` - The date and time to start the recurring schedule, in RFC 3339 format such as `2026-01-01T00:00:00Z` or `2026-01-01T09:00:00+09:00`. Cannot be set with `timezone`.
+    (Optional) `end_time` - The date and time to end the recurring schedule, in RFC 3339 format such as `2026-01-01T00:00:00Z` or `2026-01-01T09:00:00+09:00`. Cannot be set with `timezone`.
     (Optional) `min_capacity` - The minimum capacity to set at the scheduled time. At least one of `min_capacity` or `max_capacity` is required.
     (Optional) `max_capacity` - The maximum capacity to set at the scheduled time. At least one of `min_capacity` or `max_capacity` is required.
   EOF
   type = list(object({
     name         = string
     schedule     = string
-    timezone     = optional(string, "UTC")
+    timezone     = optional(string)
     start_time   = optional(string)
     end_time     = optional(string)
     min_capacity = optional(number)
@@ -298,6 +298,13 @@ variable "scheduled_actions" {
       can(regex("^(at|rate|cron)\\(.+\\)$", action.schedule))
     ])
     error_message = "`schedule` must be an `at()`, `rate()` or `cron()` expression."
+  }
+  validation {
+    condition = alltrue([
+      for action in var.scheduled_actions :
+      action.timezone == null || (action.start_time == null && action.end_time == null)
+    ])
+    error_message = "`timezone` cannot be set with `start_time` or `end_time`, because `timezone` does not apply to them."
   }
 }
 
