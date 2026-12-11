@@ -55,6 +55,50 @@ resource "aws_appautoscaling_policy" "target_tracking" {
         }
       }
     }
+
+    dynamic "customized_metric_specification" {
+      for_each = each.value.custom_metric_queries != null ? [each.value.custom_metric_queries] : []
+      iterator = queries
+
+      content {
+        dynamic "metrics" {
+          for_each = queries.value
+          iterator = query
+
+          content {
+            id          = query.value.id
+            expression  = query.value.expression
+            label       = query.value.label
+            return_data = query.value.return_data
+
+            dynamic "metric_stat" {
+              for_each = query.value.metric != null ? [query.value.metric] : []
+              iterator = stat
+
+              content {
+                stat = stat.value.statistic
+                unit = stat.value.unit
+
+                metric {
+                  namespace   = stat.value.namespace
+                  metric_name = stat.value.name
+
+                  dynamic "dimensions" {
+                    for_each = stat.value.dimensions
+                    iterator = dimension
+
+                    content {
+                      name  = dimension.key
+                      value = dimension.value
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
   }
 }
 

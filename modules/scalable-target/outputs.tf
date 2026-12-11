@@ -74,6 +74,7 @@ output "target_tracking_policies" {
         : null
       )
       custom_metric = (length(policy.target_tracking_scaling_policy_configuration[0].customized_metric_specification) > 0
+        && length(try(policy.target_tracking_scaling_policy_configuration[0].customized_metric_specification[0].metrics, [])) == 0
         ? {
           namespace = policy.target_tracking_scaling_policy_configuration[0].customized_metric_specification[0].namespace
           name      = policy.target_tracking_scaling_policy_configuration[0].customized_metric_specification[0].metric_name
@@ -84,6 +85,31 @@ output "target_tracking_policies" {
           statistic = policy.target_tracking_scaling_policy_configuration[0].customized_metric_specification[0].statistic
           unit      = policy.target_tracking_scaling_policy_configuration[0].customized_metric_specification[0].unit
         }
+        : null
+      )
+      custom_metric_queries = (length(policy.target_tracking_scaling_policy_configuration[0].customized_metric_specification) > 0
+        && length(try(policy.target_tracking_scaling_policy_configuration[0].customized_metric_specification[0].metrics, [])) > 0
+        ? [
+          for query in policy.target_tracking_scaling_policy_configuration[0].customized_metric_specification[0].metrics : {
+            id         = query.id
+            expression = query.expression
+            metric = (length(query.metric_stat) > 0
+              ? {
+                namespace = query.metric_stat[0].metric[0].namespace
+                name      = query.metric_stat[0].metric[0].metric_name
+                dimensions = {
+                  for dimension in query.metric_stat[0].metric[0].dimensions :
+                  dimension.name => dimension.value
+                }
+                statistic = query.metric_stat[0].stat
+                unit      = query.metric_stat[0].unit
+              }
+              : null
+            )
+            label       = query.label
+            return_data = query.return_data
+          }
+        ]
         : null
       )
       scale_in = {
