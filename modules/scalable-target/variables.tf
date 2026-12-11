@@ -253,7 +253,7 @@ variable "predictive_scaling_policies" {
       (Required) `target_value` - The target value for the metric.
       (Optional) `resource_label` - The resource label to identify the target group for the ALB metric pairs, in the format `{load-balancer-arn-suffix}/{target-group-arn-suffix}`. Required when `type` is `ALBRequestCount`, `ALBRequestCountPerTarget` or `TotalALBRequestCount`, and cannot be set otherwise.
     (Optional) `mode` - The mode of the predictive scaling policy. Valid values are `ForecastOnly` and `ForecastAndScale`. Start with `ForecastOnly` to evaluate the forecast before it scales the capacity. Defaults to `ForecastOnly`.
-    (Optional) `scheduling_buffer_time` - The amount of time, in seconds, to scale out ahead of the forecast. Must be less than `3600`. If not provided, `300` is used.
+    (Optional) `scheduling_buffer_time` - The amount of time, in seconds, to scale out ahead of the forecast. Valid values are from `0` to `3600`. If not provided, `300` is used.
     (Optional) `max_capacity_breach_behavior` - The behavior when the forecast capacity approaches or exceeds `max_capacity`. Valid values are `HonorMaxCapacity` and `IncreaseMaxCapacity`. Defaults to `HonorMaxCapacity`.
     (Optional) `max_capacity_buffer` - The size of the capacity buffer, in percent of the forecast capacity, when the forecast capacity is close to or exceeds `max_capacity`. For example, with a buffer of `10`, a forecast capacity of `50` and a `max_capacity` of `40`, the effective maximum capacity is `55`. Required when `max_capacity_breach_behavior` is `IncreaseMaxCapacity`, and cannot be set otherwise. Valid values are from `0` to `100`.
   EOF
@@ -310,6 +310,14 @@ variable "predictive_scaling_policies" {
       contains(["ForecastOnly", "ForecastAndScale"], policy.mode)
     ])
     error_message = "Valid values for `mode` are `ForecastOnly` and `ForecastAndScale`."
+  }
+  validation {
+    condition = alltrue([
+      for policy in var.predictive_scaling_policies :
+      floor(policy.scheduling_buffer_time) == policy.scheduling_buffer_time && policy.scheduling_buffer_time >= 0 && policy.scheduling_buffer_time <= 3600
+      if policy.scheduling_buffer_time != null
+    ])
+    error_message = "`scheduling_buffer_time` must be an integer from `0` to `3600`."
   }
   validation {
     condition = alltrue([
