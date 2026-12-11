@@ -128,6 +128,16 @@ locals {
 }
 
 locals {
+  # Service namespaces that support each scaling policy type.
+  # https://docs.aws.amazon.com/autoscaling/application/APIReference/API_PutScalingPolicy.html
+  policy_service_namespaces = {
+    "TargetTrackingScaling" = setsubtract(keys(local.scalable_dimensions), ["elasticmapreduce"])
+    "StepScaling"           = setsubtract(keys(local.scalable_dimensions), ["cassandra", "comprehend", "dynamodb", "elasticache", "kafka", "lambda", "neptune"])
+    "PredictiveScaling"     = ["ecs"]
+  }
+}
+
+locals {
   policy_names = concat(
     var.target_tracking_policies[*].name,
     var.step_scaling_policies[*].name,
