@@ -113,9 +113,9 @@ variable "target_tracking_policies" {
       (Required) `name` - The name of the metric.
       (Optional) `dimensions` - A map of the dimensions of the metric. Defaults to `{}`.
       (Optional) `statistic` - The statistic of the metric. Valid values are `Average`, `Minimum`, `Maximum`, `SampleCount` and `Sum`. Defaults to `Average`.
-      (Optional) `unit` - The unit of the metric.
+      (Optional) `unit` - The unit of the metric. If provided, must match the unit of the published metric.
     (Optional) `scale_in` - The configuration for the scale-in of the policy. `scale_in` as defined below.
-      (Optional) `enabled` - Whether the policy can scale in. If `false`, the policy only scales out and does not create the alarm for scale-in. Defaults to `true`.
+      (Optional) `enabled` - Whether the policy can scale in. If `false`, the policy only scales out. Scale-in cannot be enabled for MSK broker storage. Defaults to `true`.
       (Optional) `cooldown_period` - The amount of time, in seconds, during which another scale-in is blocked after a scale-in activity. A scale-out during this period ends it. If not provided, the default of the service is used, such as `300` for ECS and `0` for DynamoDB.
     (Optional) `scale_out` - The configuration for the scale-out of the policy. `scale_out` as defined below.
       (Optional) `cooldown_period` - The amount of time, in seconds, to wait for the capacity added by a scale-out activity to take effect. During this period, the policy scales out again only if it needs more capacity than the previous scale-out added. If not provided, the default of the service is used, such as `300` for ECS and `0` for DynamoDB.
@@ -166,11 +166,11 @@ variable "step_scaling_policies" {
   description = <<EOF
   (Optional) A list of step scaling policies for the scalable target. A step scaling policy adjusts the capacity by steps that depend on the size of the alarm breach. The policy does nothing until a CloudWatch alarm invokes it; create the alarm outside of this module and set the policy ARN from the `step_scaling_policies` output as an alarm action. Each item of `step_scaling_policies` as defined below.
     (Required) `name` - The name of the scaling policy. Must be unique across `target_tracking_policies`, `step_scaling_policies` and `predictive_scaling_policies`.
-    (Required) `adjustment_type` - Whether the adjustment is an absolute number or a percentage of the current capacity. Valid values are `ChangeInCapacity`, `ExactCapacity` and `PercentChangeInCapacity`.
+    (Required) `adjustment_type` - How to apply `adjustment` of `steps`. Valid values are `ChangeInCapacity` to add or remove the number, `PercentChangeInCapacity` to add or remove the percentage of the current capacity, and `ExactCapacity` to set the capacity to the number.
     (Required) `steps` - A list of the step adjustments. The bounds are the difference between the metric and the alarm threshold. For example, with a threshold of `60`, `lower_bound = 0` and `upper_bound = 10` mean a metric from `60` to `70`. Above the threshold, `lower_bound` is inclusive and `upper_bound` is exclusive; below the threshold, it is the other way around. Each item of `steps` as defined below.
       (Optional) `lower_bound` - The lower bound of the difference between the metric and the alarm threshold. If not provided, the step has no lower bound.
       (Optional) `upper_bound` - The upper bound of the difference between the metric and the alarm threshold. Must be greater than `lower_bound`. If not provided, the step has no upper bound.
-      (Required) `adjustment` - The amount to scale by when the metric is within the interval. A positive value scales out, and a negative value scales in.
+      (Required) `adjustment` - The amount to scale by when the metric is within the step. With `ChangeInCapacity` and `PercentChangeInCapacity`, a positive value scales out, and a negative value scales in. With `ExactCapacity`, the capacity to set, which must be non-negative.
     (Optional) `cooldown_period` - The amount of time, in seconds, to wait for a previous scaling activity of the policy to take effect. After a scale-out, the policy scales out again during this period only if a larger step is triggered, and the capacity already added counts toward it. After a scale-in, another scale-in is blocked during this period, and a scale-out ends it. If not provided, `300` is used.
     (Optional) `metric_aggregation_type` - The aggregation type of the metric. Valid values are `Average`, `Minimum` and `Maximum`. Defaults to `Average`.
     (Optional) `min_adjustment_magnitude` - The minimum number to adjust the capacity by when `adjustment_type` is `PercentChangeInCapacity`.
@@ -215,16 +215,16 @@ variable "step_scaling_policies" {
 
 variable "predictive_scaling_policies" {
   description = <<EOF
-  (Optional) A list of predictive scaling policies for the scalable target. A predictive scaling policy forecasts the load from the metric history and scales out ahead of it. Only supported by some services, such as ECS services. Each item of `predictive_scaling_policies` as defined below.
+  (Optional) A list of predictive scaling policies for the scalable target. A predictive scaling policy forecasts the load from the metric history and scales out ahead of it. Only supported by ECS services. Each item of `predictive_scaling_policies` as defined below.
     (Required) `name` - The name of the scaling policy. Must be unique across `target_tracking_policies`, `step_scaling_policies` and `predictive_scaling_policies`.
     (Required) `metrics` - A list of the predefined metric pairs to forecast and scale on. Each item of `metrics` as defined below.
       (Required) `type` - The type of the predefined metric pair, such as `ECSServiceCPUUtilization` and `ECSServiceMemoryUtilization`.
       (Required) `target_value` - The target value for the metric.
-      (Optional) `resource_label` - The resource label to identify the target group for `ALBRequestCount`.
+      (Optional) `resource_label` - The resource label to identify the target group for the ALB metric pairs, `ALBRequestCount`, `ALBRequestCountPerTarget` and `TotalALBRequestCount`.
     (Optional) `mode` - The mode of the predictive scaling policy. Valid values are `ForecastOnly` and `ForecastAndScale`. Start with `ForecastOnly` to evaluate the forecast before it scales the capacity. Defaults to `ForecastOnly`.
-    (Optional) `scheduling_buffer_time` - The amount of time, in seconds, to scale out ahead of the forecast. If not provided, the default of the service is used.
-    (Optional) `max_capacity_breach_behavior` - The behavior when the forecast capacity exceeds `max_capacity`. Valid values are `HonorMaxCapacity` and `IncreaseMaxCapacity`. Defaults to `HonorMaxCapacity`.
-    (Optional) `max_capacity_buffer` - The size, in percent of the forecast capacity, of the capacity buffer above `max_capacity` when `max_capacity_breach_behavior` is `IncreaseMaxCapacity`.
+    (Optional) `scheduling_buffer_time` - The amount of time, in seconds, to scale out ahead of the forecast. Must be less than `3600`. If not provided, `300` is used.
+    (Optional) `max_capacity_breach_behavior` - The behavior when the forecast capacity approaches or exceeds `max_capacity`. Valid values are `HonorMaxCapacity` and `IncreaseMaxCapacity`. Defaults to `HonorMaxCapacity`.
+    (Optional) `max_capacity_buffer` - The size of the capacity buffer, in percent of the forecast capacity, when the forecast capacity is close to or exceeds `max_capacity`. For example, with a buffer of `10`, a forecast capacity of `50` and a `max_capacity` of `40`, the effective maximum capacity is `55`. Required when `max_capacity_breach_behavior` is `IncreaseMaxCapacity`, and cannot be set otherwise. Valid values are from `0` to `100`.
   EOF
   type = list(object({
     name = string
