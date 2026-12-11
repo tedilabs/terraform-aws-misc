@@ -76,7 +76,7 @@ This module creates following resources.
 | <a name="output_scalable_dimension"></a> [scalable\_dimension](#output\_scalable\_dimension) | The scalable dimension of the scalable target. |
 | <a name="output_scheduled_actions"></a> [scheduled\_actions](#output\_scheduled\_actions) | A map of the scheduled actions for the scalable target. Each key is the name of the scheduled action. |
 | <a name="output_service_namespace"></a> [service\_namespace](#output\_service\_namespace) | The namespace of the AWS service that provides the resource. |
-| <a name="output_step_scaling_policies"></a> [step\_scaling\_policies](#output\_step\_scaling\_policies) | A map of the step scaling policies for the scalable target. Each key is the name of the policy. Use `arn` as an action of the CloudWatch alarm that invokes the policy. |
+| <a name="output_step_scaling_policies"></a> [step\_scaling\_policies](#output\_step\_scaling\_policies) | A map of the step scaling policies for the scalable target. Each key is the name of the policy. Use `arn` as an action of the CloudWatch alarm that invokes the policy. `alarms` is the list of ARNs of the CloudWatch alarms that invoke the policy. |
 | <a name="output_suspension"></a> [suspension](#output\_suspension) | The configuration to suspend the scaling activities of the scalable target. |
 | <a name="output_target_tracking_policies"></a> [target\_tracking\_policies](#output\_target\_tracking\_policies) | A map of the target tracking scaling policies for the scalable target. Each key is the name of the policy. |
 <!-- END_TF_DOCS -->
