@@ -23,7 +23,10 @@ locals {
 # ECS Service
 ###################################################
 
-resource "aws_ecs_cluster" "this" {
+module "cluster" {
+  source  = "tedilabs/ecs/aws//modules/cluster"
+  version = "~> 0.3.0"
+
   name = local.name
 
   tags = {
@@ -31,12 +34,20 @@ resource "aws_ecs_cluster" "this" {
   }
 }
 
-resource "aws_ecs_task_definition" "this" {
-  family                   = local.name
-  requires_compatibilities = ["FARGATE"]
-  network_mode             = "awsvpc"
-  cpu                      = 256
-  memory                   = 512
+module "task_definition" {
+  source  = "tedilabs/ecs/aws//modules/task-definition"
+  version = "~> 0.3.0"
+
+  name = local.name
+
+  runtime = {
+    launch_types = ["FARGATE"]
+  }
+  resources = {
+    cpu    = "256"
+    memory = "512"
+  }
+  network_mode = "awsvpc"
 
   container_definitions = jsonencode([
     {
@@ -51,25 +62,28 @@ resource "aws_ecs_task_definition" "this" {
   }
 }
 
-resource "aws_ecs_service" "this" {
-  name            = local.name
-  cluster         = aws_ecs_cluster.this.arn
-  task_definition = aws_ecs_task_definition.this.arn
-  launch_type     = "FARGATE"
-  desired_count   = 1
+# The `service` module ignores changes to the desired count, which Application Auto Scaling changes.
+module "service" {
+  source  = "tedilabs/ecs/aws//modules/service"
+  version = "~> 0.3.0"
 
-  network_configuration {
-    subnets          = values(data.aws_subnet.default)[*].id
-    assign_public_ip = true
+  name            = local.name
+  cluster         = module.cluster.name
+  task_definition = module.task_definition.arn
+
+  runtime = {
+    launch_type = "FARGATE"
+  }
+  task_tags_propagation = {
+    source = "SERVICE"
+  }
+  network_configuration = {
+    subnets                              = values(data.aws_subnet.default)[*].id
+    public_ip_address_assignment_enabled = true
   }
 
   tags = {
     "project" = "terraform-aws-misc-examples"
-  }
-
-  lifecycle {
-    # Application Auto Scaling changes the desired count outside Terraform.
-    ignore_changes = [desired_count]
   }
 }
 
@@ -83,10 +97,10 @@ module "scalable_target" {
   # source  = "tedilabs/misc/aws//modules/scalable-target"
   # version = "~> 0.14.0"
 
-  name = aws_ecs_service.this.name
+  name = module.service.name
 
   service_namespace  = "ecs"
-  resource_id        = "service/${aws_ecs_cluster.this.name}/${aws_ecs_service.this.name}"
+  resource_id        = "service/${module.cluster.name}/${module.service.name}"
   scalable_dimension = "ecs:service:DesiredCount"
 
   min_capacity = 1
@@ -155,8 +169,8 @@ resource "aws_cloudwatch_metric_alarm" "cpu_spike" {
   namespace   = "AWS/ECS"
   metric_name = "CPUUtilization"
   dimensions = {
-    ClusterName = aws_ecs_cluster.this.name
-    ServiceName = aws_ecs_service.this.name
+    ClusterName = module.cluster.name
+    ServiceName = module.service.name
   }
   statistic = "Average"
   period    = 60

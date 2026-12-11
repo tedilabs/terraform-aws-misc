@@ -1,9 +1,8 @@
 output "service" {
   description = "The ECS service."
   value = {
-    name          = aws_ecs_service.this.name
-    cluster       = aws_ecs_cluster.this.name
-    desired_count = aws_ecs_service.this.desired_count
+    name    = module.service.name
+    cluster = module.cluster.name
   }
 }
 
