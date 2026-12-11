@@ -18,6 +18,7 @@ Terraform Modules from [this package](https://github.com/tedilabs/terraform-aws-
 
 - **AWS Application Auto Scaling**
   - Scalable Target
+  - Scaling Policy
   - Scheduled Action
 - **AWS Resource Groups**
   - Resource Group

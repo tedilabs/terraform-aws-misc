@@ -68,6 +68,16 @@ module "scalable_target" {
   min_capacity = each.value.min_capacity
   max_capacity = each.value.max_capacity
 
+  target_tracking_policies = [
+    {
+      name         = "${aws_dynamodb_table.this.name}-${each.key}-utilization"
+      target_value = 70
+      predefined_metric = {
+        type = each.value.metric
+      }
+    },
+  ]
+
   scheduled_actions = [
     {
       name         = "${aws_dynamodb_table.this.name}-${each.key}-business-hours"

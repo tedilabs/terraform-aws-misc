@@ -57,6 +57,90 @@ output "suspension" {
   }
 }
 
+output "target_tracking_policies" {
+  description = "A map of the target tracking scaling policies for the scalable target. Each key is the name of the policy."
+  value = {
+    for name, policy in aws_appautoscaling_policy.target_tracking :
+    name => {
+      arn          = policy.arn
+      name         = policy.name
+      alarms       = policy.alarm_arns
+      target_value = policy.target_tracking_scaling_policy_configuration[0].target_value
+      predefined_metric = (length(policy.target_tracking_scaling_policy_configuration[0].predefined_metric_specification) > 0
+        ? {
+          type           = policy.target_tracking_scaling_policy_configuration[0].predefined_metric_specification[0].predefined_metric_type
+          resource_label = policy.target_tracking_scaling_policy_configuration[0].predefined_metric_specification[0].resource_label
+        }
+        : null
+      )
+      custom_metric = (length(policy.target_tracking_scaling_policy_configuration[0].customized_metric_specification) > 0
+        ? {
+          namespace = policy.target_tracking_scaling_policy_configuration[0].customized_metric_specification[0].namespace
+          name      = policy.target_tracking_scaling_policy_configuration[0].customized_metric_specification[0].metric_name
+          dimensions = {
+            for dimension in policy.target_tracking_scaling_policy_configuration[0].customized_metric_specification[0].dimensions :
+            dimension.name => dimension.value
+          }
+          statistic = policy.target_tracking_scaling_policy_configuration[0].customized_metric_specification[0].statistic
+          unit      = policy.target_tracking_scaling_policy_configuration[0].customized_metric_specification[0].unit
+        }
+        : null
+      )
+      scale_in = {
+        enabled         = !policy.target_tracking_scaling_policy_configuration[0].disable_scale_in
+        cooldown_period = policy.target_tracking_scaling_policy_configuration[0].scale_in_cooldown
+      }
+      scale_out = {
+        cooldown_period = policy.target_tracking_scaling_policy_configuration[0].scale_out_cooldown
+      }
+    }
+  }
+}
+
+output "step_scaling_policies" {
+  description = "A map of the step scaling policies for the scalable target. Each key is the name of the policy. Use `arn` as an action of the CloudWatch alarm that invokes the policy."
+  value = {
+    for name, policy in aws_appautoscaling_policy.step :
+    name => {
+      arn             = policy.arn
+      name            = policy.name
+      adjustment_type = policy.step_scaling_policy_configuration[0].adjustment_type
+      steps = [
+        for step in policy.step_scaling_policy_configuration[0].step_adjustment : {
+          lower_bound = try(tonumber(step.metric_interval_lower_bound), null)
+          upper_bound = try(tonumber(step.metric_interval_upper_bound), null)
+          adjustment  = step.scaling_adjustment
+        }
+      ]
+      cooldown_period          = policy.step_scaling_policy_configuration[0].cooldown
+      metric_aggregation_type  = policy.step_scaling_policy_configuration[0].metric_aggregation_type
+      min_adjustment_magnitude = policy.step_scaling_policy_configuration[0].min_adjustment_magnitude
+    }
+  }
+}
+
+output "predictive_scaling_policies" {
+  description = "A map of the predictive scaling policies for the scalable target. Each key is the name of the policy."
+  value = {
+    for name, policy in aws_appautoscaling_policy.predictive :
+    name => {
+      arn  = policy.arn
+      name = policy.name
+      metrics = [
+        for metric in policy.predictive_scaling_policy_configuration[0].metric_specification : {
+          type           = metric.predefined_metric_pair_specification[0].predefined_metric_type
+          target_value   = tonumber(metric.target_value)
+          resource_label = metric.predefined_metric_pair_specification[0].resource_label
+        }
+      ]
+      mode                         = policy.predictive_scaling_policy_configuration[0].mode
+      scheduling_buffer_time       = policy.predictive_scaling_policy_configuration[0].scheduling_buffer_time
+      max_capacity_breach_behavior = policy.predictive_scaling_policy_configuration[0].max_capacity_breach_behavior
+      max_capacity_buffer          = policy.predictive_scaling_policy_configuration[0].max_capacity_buffer
+    }
+  }
+}
+
 output "scheduled_actions" {
   description = "A map of the scheduled actions for the scalable target. Each key is the name of the scheduled action."
   value = {
