@@ -88,7 +88,7 @@ variable "suspension" {
 
 variable "target_tracking_policies" {
   description = <<EOF
-  (Optional) A list of target tracking scaling policies for the scalable target. A target tracking policy adjusts the capacity in proportion to keep a metric at the target value. Application Auto Scaling creates and manages the CloudWatch alarms of the policy. Each item of `target_tracking_policies` as defined below.
+  (Optional) A list of target tracking scaling policies for the scalable target. A target tracking policy adjusts the capacity in proportion to keep a metric at the target value. Application Auto Scaling creates and manages the CloudWatch alarms of the policy. Not supported by EMR (`elasticmapreduce`). Each item of `target_tracking_policies` as defined below.
     (Required) `name` - The name of the scaling policy. Must be unique across `target_tracking_policies`, `step_scaling_policies` and `predictive_scaling_policies`.
     (Required) `target_value` - The target value for the metric.
     (Optional) `predefined_metric` - The predefined metric to track. Exactly one of `predefined_metric` or `custom_metric` is required. `predefined_metric` as defined below.
@@ -132,6 +132,13 @@ variable "target_tracking_policies" {
   nullable = false
 
   validation {
+    condition = (!contains(keys(local.scalable_dimensions), var.service_namespace)
+      || length(var.target_tracking_policies) == 0
+      || contains(local.policy_service_namespaces["TargetTrackingScaling"], var.service_namespace)
+    )
+    error_message = "`target_tracking_policies` is not supported for the `${var.service_namespace}` service namespace. Supported service namespaces are ${join(", ", [for namespace in sort(local.policy_service_namespaces["TargetTrackingScaling"]) : "`${namespace}`"])}."
+  }
+  validation {
     condition = alltrue([
       for policy in var.target_tracking_policies :
       (policy.predefined_metric != null) != (policy.custom_metric != null)
@@ -158,7 +165,7 @@ variable "target_tracking_policies" {
 
 variable "step_scaling_policies" {
   description = <<EOF
-  (Optional) A list of step scaling policies for the scalable target. A step scaling policy adjusts the capacity by steps that depend on the size of the alarm breach. The policy does nothing until a CloudWatch alarm invokes it; create the alarm outside of this module and set the policy ARN from the `step_scaling_policies` output as an alarm action. Each item of `step_scaling_policies` as defined below.
+  (Optional) A list of step scaling policies for the scalable target. A step scaling policy adjusts the capacity by steps that depend on the size of the alarm breach. The policy does nothing until a CloudWatch alarm invokes it; create the alarm outside of this module and set the policy ARN from the `step_scaling_policies` output as an alarm action. Not supported by `cassandra`, `comprehend`, `dynamodb`, `elasticache`, `kafka`, `lambda` and `neptune`. Each item of `step_scaling_policies` as defined below.
     (Required) `name` - The name of the scaling policy. Must be unique across `target_tracking_policies`, `step_scaling_policies` and `predictive_scaling_policies`.
     (Required) `adjustment_type` - How to apply `adjustment` of `steps`. Valid values are `ChangeInCapacity` to add or remove the number, `PercentChangeInCapacity` to add or remove the percentage of the current capacity, and `ExactCapacity` to set the capacity to the number.
     (Required) `steps` - A list of the step adjustments. The bounds are the difference between the metric and the alarm threshold. For example, with a threshold of `60`, `lower_bound = 0` and `upper_bound = 10` mean a metric from `60` to `70`. Above the threshold, `lower_bound` is inclusive and `upper_bound` is exclusive; below the threshold, it is the other way around. Each item of `steps` as defined below.
@@ -184,6 +191,13 @@ variable "step_scaling_policies" {
   default  = []
   nullable = false
 
+  validation {
+    condition = (!contains(keys(local.scalable_dimensions), var.service_namespace)
+      || length(var.step_scaling_policies) == 0
+      || contains(local.policy_service_namespaces["StepScaling"], var.service_namespace)
+    )
+    error_message = "`step_scaling_policies` is not supported for the `${var.service_namespace}` service namespace. Supported service namespaces are ${join(", ", [for namespace in sort(local.policy_service_namespaces["StepScaling"]) : "`${namespace}`"])}."
+  }
   validation {
     condition = alltrue([
       for policy in var.step_scaling_policies :
@@ -224,7 +238,7 @@ variable "step_scaling_policies" {
 
 variable "predictive_scaling_policies" {
   description = <<EOF
-  (Optional) A list of predictive scaling policies for the scalable target. A predictive scaling policy forecasts the load from the metric history and scales out ahead of it. Only supported by ECS services. Each item of `predictive_scaling_policies` as defined below.
+  (Optional) A list of predictive scaling policies for the scalable target. A predictive scaling policy forecasts the load from the metric history and scales out ahead of it. Only supported by ECS services (`ecs`). Each item of `predictive_scaling_policies` as defined below.
     (Required) `name` - The name of the scaling policy. Must be unique across `target_tracking_policies`, `step_scaling_policies` and `predictive_scaling_policies`.
     (Required) `metrics` - A list of the predefined metric pairs to forecast and scale on. Each item of `metrics` as defined below.
       (Required) `type` - The type of the predefined metric pair, such as `ECSServiceCPUUtilization` and `ECSServiceMemoryUtilization`.
@@ -250,6 +264,13 @@ variable "predictive_scaling_policies" {
   default  = []
   nullable = false
 
+  validation {
+    condition = (!contains(keys(local.scalable_dimensions), var.service_namespace)
+      || length(var.predictive_scaling_policies) == 0
+      || contains(local.policy_service_namespaces["PredictiveScaling"], var.service_namespace)
+    )
+    error_message = "`predictive_scaling_policies` is not supported for the `${var.service_namespace}` service namespace. Supported service namespaces are ${join(", ", [for namespace in sort(local.policy_service_namespaces["PredictiveScaling"]) : "`${namespace}`"])}."
+  }
   validation {
     condition = alltrue([
       for policy in var.predictive_scaling_policies :
