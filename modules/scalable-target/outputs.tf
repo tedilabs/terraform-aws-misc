@@ -112,7 +112,7 @@ output "step_scaling_policies" {
           adjustment  = step.scaling_adjustment
         }
       ]
-      cooldown                 = policy.step_scaling_policy_configuration[0].cooldown
+      cooldown_period          = policy.step_scaling_policy_configuration[0].cooldown
       metric_aggregation_type  = policy.step_scaling_policy_configuration[0].metric_aggregation_type
       min_adjustment_magnitude = policy.step_scaling_policy_configuration[0].min_adjustment_magnitude
     }

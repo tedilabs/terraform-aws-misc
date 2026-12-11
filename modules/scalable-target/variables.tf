@@ -171,7 +171,7 @@ variable "step_scaling_policies" {
       (Optional) `lower_bound` - The lower bound of the metric interval, inclusive. If not provided, the interval has no lower bound.
       (Optional) `upper_bound` - The upper bound of the metric interval, exclusive. If not provided, the interval has no upper bound.
       (Required) `adjustment` - The amount to scale by when the metric is within the interval. A positive value scales out, and a negative value scales in.
-    (Optional) `cooldown` - The amount of time, in seconds, after a scaling activity completes before another scaling activity can start. If not provided, the default of the service is used.
+    (Optional) `cooldown_period` - The amount of time, in seconds, to wait for a previous scaling activity of the policy to take effect. After a scale-out, the policy scales out again during this period only if a larger step is triggered, and the capacity already added counts toward it. After a scale-in, another scale-in is blocked during this period, and a scale-out ends it. If not provided, `300` is used.
     (Optional) `metric_aggregation_type` - The aggregation type of the metric. Valid values are `Average`, `Minimum` and `Maximum`. Defaults to `Average`.
     (Optional) `min_adjustment_magnitude` - The minimum number to adjust the capacity by when `adjustment_type` is `PercentChangeInCapacity`.
   EOF
@@ -183,7 +183,7 @@ variable "step_scaling_policies" {
       upper_bound = optional(number)
       adjustment  = number
     }))
-    cooldown                 = optional(number)
+    cooldown_period          = optional(number)
     metric_aggregation_type  = optional(string, "Average")
     min_adjustment_magnitude = optional(number)
   }))

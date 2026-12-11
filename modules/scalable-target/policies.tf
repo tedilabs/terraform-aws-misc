@@ -80,7 +80,7 @@ resource "aws_appautoscaling_policy" "step" {
 
   step_scaling_policy_configuration {
     adjustment_type          = each.value.adjustment_type
-    cooldown                 = each.value.cooldown
+    cooldown                 = each.value.cooldown_period
     metric_aggregation_type  = each.value.metric_aggregation_type
     min_adjustment_magnitude = each.value.min_adjustment_magnitude
 
