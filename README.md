@@ -33,6 +33,7 @@ Terraform Modules from [this package](https://github.com/tedilabs/terraform-aws-
 ### Application Auto Scaling
 
 - [scalable-target-dynamodb-table](./examples/scalable-target-dynamodb-table)
+- [scalable-target-ecs-service](./examples/scalable-target-ecs-service)
 
 
 ## Self Promotion
