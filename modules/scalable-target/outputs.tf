@@ -98,12 +98,13 @@ output "target_tracking_policies" {
 }
 
 output "step_scaling_policies" {
-  description = "A map of the step scaling policies for the scalable target. Each key is the name of the policy. Use `arn` as an action of the CloudWatch alarm that invokes the policy."
+  description = "A map of the step scaling policies for the scalable target. Each key is the name of the policy. Use `arn` as an action of the CloudWatch alarm that invokes the policy. `alarms` is the list of ARNs of the CloudWatch alarms that invoke the policy."
   value = {
     for name, policy in aws_appautoscaling_policy.step :
     name => {
       arn             = policy.arn
       name            = policy.name
+      alarms          = policy.alarm_arns
       adjustment_type = policy.step_scaling_policy_configuration[0].adjustment_type
       steps = [
         for step in policy.step_scaling_policy_configuration[0].step_adjustment : {
