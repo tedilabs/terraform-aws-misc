@@ -159,7 +159,7 @@ variable "step_scaling_policies" {
       (Required) `adjustment` - The amount to scale by when the metric is within the step. With `ChangeInCapacity` and `PercentChangeInCapacity`, a positive value scales out, and a negative value scales in. With `ExactCapacity`, the capacity to set, which must be non-negative.
     (Optional) `cooldown_period` - The amount of time, in seconds, to wait for a previous scaling activity of the policy to take effect. After a scale-out, the policy scales out again during this period only if a larger step is triggered, and the capacity already added counts toward it. After a scale-in, another scale-in is blocked during this period, and a scale-out ends it. If not provided, `300` is used.
     (Optional) `metric_aggregation_type` - The aggregation type of the metric. Valid values are `Average`, `Minimum` and `Maximum`. Defaults to `Average`.
-    (Optional) `min_adjustment_magnitude` - The minimum number to adjust the capacity by when `adjustment_type` is `PercentChangeInCapacity`.
+    (Optional) `min_adjustment_magnitude` - The minimum number to adjust the capacity by when `adjustment_type` is `PercentChangeInCapacity`. For example, with `adjustment = 25` and `min_adjustment_magnitude = 2`, the policy adjusts the capacity of `4` by `2` instead of `1`. Must be a positive integer, and can be set only when `adjustment_type` is `PercentChangeInCapacity`.
   EOF
   type = list(object({
     name            = string
@@ -196,6 +196,21 @@ variable "step_scaling_policies" {
       contains(["Average", "Minimum", "Maximum"], policy.metric_aggregation_type)
     ])
     error_message = "Valid values for `metric_aggregation_type` are `Average`, `Minimum` and `Maximum`."
+  }
+  validation {
+    condition = alltrue([
+      for policy in var.step_scaling_policies :
+      policy.min_adjustment_magnitude == null || policy.adjustment_type == "PercentChangeInCapacity"
+    ])
+    error_message = "`min_adjustment_magnitude` can be set only when `adjustment_type` is `PercentChangeInCapacity`."
+  }
+  validation {
+    condition = alltrue([
+      for policy in var.step_scaling_policies :
+      floor(policy.min_adjustment_magnitude) == policy.min_adjustment_magnitude && policy.min_adjustment_magnitude >= 1
+      if policy.min_adjustment_magnitude != null
+    ])
+    error_message = "`min_adjustment_magnitude` must be a positive integer."
   }
 }
 
