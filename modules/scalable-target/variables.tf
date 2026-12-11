@@ -93,7 +93,7 @@ variable "target_tracking_policies" {
     (Required) `target_value` - The target value for the metric.
     (Optional) `predefined_metric` - The predefined metric to track. Exactly one of `predefined_metric` or `custom_metric` is required. `predefined_metric` as defined below.
       (Required) `type` - The type of the predefined metric, such as `ECSServiceAverageCPUUtilization`, `ALBRequestCountPerTarget`, `DynamoDBReadCapacityUtilization`, `RDSReaderAverageCPUUtilization` and `KafkaBrokerStorageUtilization`.
-      (Optional) `resource_label` - The resource label to identify the target group for `ALBRequestCountPerTarget`, in the format `{load-balancer-arn-suffix}/{target-group-arn-suffix}`.
+      (Optional) `resource_label` - The resource label to identify the target group for `ALBRequestCountPerTarget`, in the format `{load-balancer-arn-suffix}/{target-group-arn-suffix}`. Required when `type` is `ALBRequestCountPerTarget`, and cannot be set otherwise.
     (Optional) `custom_metric` - The CloudWatch metric to track. Exactly one of `predefined_metric` or `custom_metric` is required. The metric must change in inverse proportion to the capacity. `custom_metric` as defined below.
       (Required) `namespace` - The namespace of the metric.
       (Required) `name` - The name of the metric.
@@ -160,6 +160,14 @@ variable "target_tracking_policies" {
       if policy.predefined_metric != null
     ])
     error_message = "Valid values for `predefined_metric.type` are ${join(", ", [for type in local.target_tracking_predefined_metric_types : "`${type}`"])}."
+  }
+  validation {
+    condition = alltrue([
+      for policy in var.target_tracking_policies :
+      (policy.predefined_metric.type == "ALBRequestCountPerTarget") == (policy.predefined_metric.resource_label != null)
+      if policy.predefined_metric != null
+    ])
+    error_message = "`predefined_metric.resource_label` is required when `predefined_metric.type` is `ALBRequestCountPerTarget`, and cannot be set otherwise."
   }
 }
 
@@ -243,7 +251,7 @@ variable "predictive_scaling_policies" {
     (Required) `metrics` - A list of the predefined metric pairs to forecast and scale on. Each item of `metrics` as defined below.
       (Required) `type` - The type of the predefined metric pair, such as `ECSServiceCPUUtilization` and `ECSServiceMemoryUtilization`.
       (Required) `target_value` - The target value for the metric.
-      (Optional) `resource_label` - The resource label to identify the target group for the ALB metric pairs, `ALBRequestCount`, `ALBRequestCountPerTarget` and `TotalALBRequestCount`.
+      (Optional) `resource_label` - The resource label to identify the target group for the ALB metric pairs, in the format `{load-balancer-arn-suffix}/{target-group-arn-suffix}`. Required when `type` is `ALBRequestCount`, `ALBRequestCountPerTarget` or `TotalALBRequestCount`, and cannot be set otherwise.
     (Optional) `mode` - The mode of the predictive scaling policy. Valid values are `ForecastOnly` and `ForecastAndScale`. Start with `ForecastOnly` to evaluate the forecast before it scales the capacity. Defaults to `ForecastOnly`.
     (Optional) `scheduling_buffer_time` - The amount of time, in seconds, to scale out ahead of the forecast. Must be less than `3600`. If not provided, `300` is used.
     (Optional) `max_capacity_breach_behavior` - The behavior when the forecast capacity approaches or exceeds `max_capacity`. Valid values are `HonorMaxCapacity` and `IncreaseMaxCapacity`. Defaults to `HonorMaxCapacity`.
@@ -286,6 +294,15 @@ variable "predictive_scaling_policies" {
       ]
     ]))
     error_message = "Valid values for `metrics.type` are ${join(", ", [for type in local.predictive_predefined_metric_types : "`${type}`"])}."
+  }
+  validation {
+    condition = alltrue(flatten([
+      for policy in var.predictive_scaling_policies : [
+        for metric in policy.metrics :
+        contains(["ALBRequestCount", "ALBRequestCountPerTarget", "TotalALBRequestCount"], metric.type) == (metric.resource_label != null)
+      ]
+    ]))
+    error_message = "`metrics.resource_label` is required when `metrics.type` is `ALBRequestCount`, `ALBRequestCountPerTarget` or `TotalALBRequestCount`, and cannot be set otherwise."
   }
   validation {
     condition = alltrue([
