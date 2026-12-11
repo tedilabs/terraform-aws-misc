@@ -10,11 +10,12 @@ resource "aws_appautoscaling_policy" "target_tracking" {
 
   region = aws_appautoscaling_target.this.region
 
-  name               = each.key
-  policy_type        = "TargetTrackingScaling"
   service_namespace  = aws_appautoscaling_target.this.service_namespace
   resource_id        = aws_appautoscaling_target.this.resource_id
   scalable_dimension = aws_appautoscaling_target.this.scalable_dimension
+
+  name        = each.key
+  policy_type = "TargetTrackingScaling"
 
   target_tracking_scaling_policy_configuration {
     target_value       = each.value.target_value
@@ -68,11 +69,12 @@ resource "aws_appautoscaling_policy" "step" {
 
   region = aws_appautoscaling_target.this.region
 
-  name               = each.key
-  policy_type        = "StepScaling"
   service_namespace  = aws_appautoscaling_target.this.service_namespace
   resource_id        = aws_appautoscaling_target.this.resource_id
   scalable_dimension = aws_appautoscaling_target.this.scalable_dimension
+
+  name        = each.key
+  policy_type = "StepScaling"
 
   step_scaling_policy_configuration {
     adjustment_type          = each.value.adjustment_type
@@ -106,11 +108,12 @@ resource "aws_appautoscaling_policy" "predictive" {
 
   region = aws_appautoscaling_target.this.region
 
-  name               = each.key
-  policy_type        = "PredictiveScaling"
   service_namespace  = aws_appautoscaling_target.this.service_namespace
   resource_id        = aws_appautoscaling_target.this.resource_id
   scalable_dimension = aws_appautoscaling_target.this.scalable_dimension
+
+  name        = each.key
+  policy_type = "PredictiveScaling"
 
   predictive_scaling_policy_configuration {
     mode                         = each.value.mode
