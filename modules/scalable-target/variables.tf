@@ -304,17 +304,28 @@ variable "predictive_scaling_policies" {
   validation {
     condition = alltrue([
       for policy in var.predictive_scaling_policies :
-      (policy.max_capacity_breach_behavior == "IncreaseMaxCapacity") == (policy.max_capacity_buffer != null)
+      (
+        (policy.max_capacity_breach_behavior == "IncreaseMaxCapacity" && policy.max_capacity_buffer != null)
+        || (policy.max_capacity_breach_behavior != "IncreaseMaxCapacity" && policy.max_capacity_buffer == null)
+      )
     ])
     error_message = "`max_capacity_buffer` is required when `max_capacity_breach_behavior` is `IncreaseMaxCapacity`, and cannot be set otherwise."
   }
   validation {
     condition = alltrue([
       for policy in var.predictive_scaling_policies :
-      floor(policy.max_capacity_buffer) == policy.max_capacity_buffer && policy.max_capacity_buffer >= 0 && policy.max_capacity_buffer <= 100
+      floor(policy.max_capacity_buffer) == policy.max_capacity_buffer
       if policy.max_capacity_buffer != null
     ])
-    error_message = "`max_capacity_buffer` must be an integer from `0` to `100`."
+    error_message = "`max_capacity_buffer` must be an integer."
+  }
+  validation {
+    condition = alltrue([
+      for policy in var.predictive_scaling_policies :
+      policy.max_capacity_buffer >= 0 && policy.max_capacity_buffer <= 100
+      if policy.max_capacity_buffer != null
+    ])
+    error_message = "`max_capacity_buffer` must be from `0` to `100`."
   }
 }
 
