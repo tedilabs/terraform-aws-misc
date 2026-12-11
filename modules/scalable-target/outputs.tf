@@ -128,11 +128,56 @@ output "predictive_scaling_policies" {
       arn  = policy.arn
       name = policy.name
       metrics = [
-        for metric in policy.predictive_scaling_policy_configuration[0].metric_specification : {
-          type           = metric.predefined_metric_pair_specification[0].predefined_metric_type
-          target_value   = tonumber(metric.target_value)
-          resource_label = metric.predefined_metric_pair_specification[0].resource_label
-        }
+        for metric in policy.predictive_scaling_policy_configuration[0].metric_specification : merge(
+          {
+            target_value = tonumber(metric.target_value)
+          },
+          {
+            for key, block in {
+              predefined_metric_pair    = "predefined_metric_pair_specification"
+              predefined_load_metric    = "predefined_load_metric_specification"
+              predefined_scaling_metric = "predefined_scaling_metric_specification"
+            } :
+            key => (length(metric[block]) > 0
+              ? {
+                type           = metric[block][0].predefined_metric_type
+                resource_label = metric[block][0].resource_label
+              }
+              : null
+            )
+          },
+          {
+            for key, block in {
+              custom_load_metric     = "customized_load_metric_specification"
+              custom_scaling_metric  = "customized_scaling_metric_specification"
+              custom_capacity_metric = "customized_capacity_metric_specification"
+            } :
+            key => (length(metric[block]) > 0
+              ? [
+                for query in metric[block][0].metric_data_query : {
+                  id         = query.id
+                  expression = query.expression
+                  metric = (length(query.metric_stat) > 0
+                    ? {
+                      namespace = query.metric_stat[0].metric[0].namespace
+                      name      = query.metric_stat[0].metric[0].metric_name
+                      dimensions = {
+                        for dimension in query.metric_stat[0].metric[0].dimension :
+                        dimension.name => dimension.value
+                      }
+                      statistic = query.metric_stat[0].stat
+                      unit      = query.metric_stat[0].unit
+                    }
+                    : null
+                  )
+                  label       = query.label
+                  return_data = query.return_data
+                }
+              ]
+              : null
+            )
+          },
+        )
       ]
       mode                         = policy.predictive_scaling_policy_configuration[0].mode
       scheduling_buffer_time       = policy.predictive_scaling_policy_configuration[0].scheduling_buffer_time

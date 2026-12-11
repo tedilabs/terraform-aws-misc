@@ -143,8 +143,10 @@ module "scalable_target" {
       name = "${local.name}-cpu-forecast"
       metrics = [
         {
-          type         = "ECSServiceCPUUtilization"
           target_value = 60
+          predefined_metric_pair = {
+            type = "ECSServiceCPUUtilization"
+          }
         },
       ]
       mode                   = "ForecastOnly"
