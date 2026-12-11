@@ -248,10 +248,30 @@ variable "predictive_scaling_policies" {
   description = <<EOF
   (Optional) A list of predictive scaling policies for the scalable target. A predictive scaling policy forecasts the load from the metric history and scales out ahead of it. Only supported by ECS services (`ecs`). Each item of `predictive_scaling_policies` as defined below.
     (Required) `name` - The name of the scaling policy. Must be unique across `target_tracking_policies`, `step_scaling_policies` and `predictive_scaling_policies`.
-    (Required) `metrics` - A list of the predefined metric pairs to forecast and scale on. Each item of `metrics` as defined below.
-      (Required) `type` - The type of the predefined metric pair, such as `ECSServiceCPUUtilization` and `ECSServiceMemoryUtilization`.
-      (Required) `target_value` - The target value for the metric.
-      (Optional) `resource_label` - The resource label to identify the target group for the ALB metric pairs, in the format `{load-balancer-arn-suffix}/{target-group-arn-suffix}`. Required when `type` is `ALBRequestCount`, `ALBRequestCountPerTarget` or `TotalALBRequestCount`, and cannot be set otherwise.
+    (Required) `metrics` - A list of the metrics to forecast and scale on. Each item requires either `predefined_metric_pair`, or one load metric (`predefined_load_metric` or `custom_load_metric`) and one scaling metric (`predefined_scaling_metric` or `custom_scaling_metric`). Each item of `metrics` as defined below.
+      (Required) `target_value` - The target value for the scaling metric.
+      (Optional) `predefined_metric_pair` - The predefined pair of a load metric and a scaling metric. `predefined_metric_pair` as defined below.
+        (Required) `type` - The type of the predefined metric pair, such as `ECSServiceCPUUtilization` and `ECSServiceMemoryUtilization`.
+        (Optional) `resource_label` - The resource label to identify the target group for the ALB metrics, in the format `{load-balancer-arn-suffix}/{target-group-arn-suffix}`. Required when `type` is `ALBRequestCount`, `ALBRequestCountPerTarget` or `TotalALBRequestCount`, and cannot be set otherwise.
+      (Optional) `predefined_load_metric` - The predefined load metric, the total load that predictive scaling forecasts. `predefined_load_metric` as defined below.
+        (Required) `type` - The type of the predefined load metric, such as `ECSServiceTotalCPUUtilization` and `TotalALBRequestCount`.
+        (Optional) `resource_label` - The resource label to identify the target group for the ALB metrics, in the format `{load-balancer-arn-suffix}/{target-group-arn-suffix}`. Required when `type` is `ALBRequestCount`, `ALBRequestCountPerTarget` or `TotalALBRequestCount`, and cannot be set otherwise.
+      (Optional) `predefined_scaling_metric` - The predefined scaling metric, the utilization to keep at `target_value`. `predefined_scaling_metric` as defined below.
+        (Required) `type` - The type of the predefined scaling metric, such as `ECSServiceAverageCPUUtilization` and `ALBRequestCountPerTarget`.
+        (Optional) `resource_label` - The resource label to identify the target group for the ALB metrics, in the format `{load-balancer-arn-suffix}/{target-group-arn-suffix}`. Required when `type` is `ALBRequestCount`, `ALBRequestCountPerTarget` or `TotalALBRequestCount`, and cannot be set otherwise.
+      (Optional) `custom_load_metric` - A list of CloudWatch metric data queries for the load metric. Each item of `custom_load_metric` as defined below.
+        (Required) `id` - A short name of the query, unique in the policy, to refer to the query in `expression`. Must start with a lowercase letter, and contain only letters, numbers and underscores.
+        (Optional) `expression` - A math expression on the other queries, such as `m1 + m2`. Exactly one of `expression` or `metric` is required.
+        (Optional) `metric` - The CloudWatch metric to query. Exactly one of `expression` or `metric` is required. `metric` as defined below.
+          (Required) `namespace` - The namespace of the metric.
+          (Required) `name` - The name of the metric.
+          (Optional) `dimensions` - A map of the dimensions of the metric. Defaults to `{}`.
+          (Required) `statistic` - The statistic of the metric, such as `Average` and `Sum`.
+          (Optional) `unit` - The unit of the metric. If provided, must match the unit of the published metric.
+        (Optional) `label` - A human-readable label of the query.
+        (Optional) `return_data` - Whether the query returns the data of the metric. With math expressions, set `true` only for the final expression and `false` for the others. If not provided, `true` is used.
+      (Optional) `custom_scaling_metric` - A list of CloudWatch metric data queries for the scaling metric. Each item is the same as an item of `custom_load_metric`.
+      (Optional) `custom_capacity_metric` - A list of CloudWatch metric data queries for the capacity of the scalable target, such as the number of running tasks. Each item is the same as an item of `custom_load_metric`.
     (Optional) `mode` - The mode of the predictive scaling policy. Valid values are `ForecastOnly` and `ForecastAndScale`. Start with `ForecastOnly` to evaluate the forecast before it scales the capacity. Defaults to `ForecastOnly`.
     (Optional) `scheduling_buffer_time` - The amount of time, in seconds, to scale out ahead of the forecast. Valid values are from `0` to `3600`. If not provided, `300` is used.
     (Optional) `max_capacity_breach_behavior` - The behavior when the forecast capacity approaches or exceeds `max_capacity`. Valid values are `HonorMaxCapacity` and `IncreaseMaxCapacity`. Defaults to `HonorMaxCapacity`.
@@ -260,9 +280,58 @@ variable "predictive_scaling_policies" {
   type = list(object({
     name = string
     metrics = list(object({
-      type           = string
-      target_value   = number
-      resource_label = optional(string)
+      target_value = number
+      predefined_metric_pair = optional(object({
+        type           = string
+        resource_label = optional(string)
+      }))
+      predefined_load_metric = optional(object({
+        type           = string
+        resource_label = optional(string)
+      }))
+      predefined_scaling_metric = optional(object({
+        type           = string
+        resource_label = optional(string)
+      }))
+      custom_load_metric = optional(list(object({
+        id         = string
+        expression = optional(string)
+        metric = optional(object({
+          namespace  = string
+          name       = string
+          dimensions = optional(map(string), {})
+          statistic  = string
+          unit       = optional(string)
+        }))
+        label       = optional(string)
+        return_data = optional(bool)
+      })))
+      custom_scaling_metric = optional(list(object({
+        id         = string
+        expression = optional(string)
+        metric = optional(object({
+          namespace  = string
+          name       = string
+          dimensions = optional(map(string), {})
+          statistic  = string
+          unit       = optional(string)
+        }))
+        label       = optional(string)
+        return_data = optional(bool)
+      })))
+      custom_capacity_metric = optional(list(object({
+        id         = string
+        expression = optional(string)
+        metric = optional(object({
+          namespace  = string
+          name       = string
+          dimensions = optional(map(string), {})
+          statistic  = string
+          unit       = optional(string)
+        }))
+        label       = optional(string)
+        return_data = optional(bool)
+      })))
     }))
     mode                         = optional(string, "ForecastOnly")
     scheduling_buffer_time       = optional(number)
@@ -290,19 +359,71 @@ variable "predictive_scaling_policies" {
     condition = alltrue(flatten([
       for policy in var.predictive_scaling_policies : [
         for metric in policy.metrics :
-        contains(local.predictive_predefined_metric_types, metric.type)
+        (metric.predefined_metric_pair != null
+          ? alltrue([
+            metric.predefined_load_metric == null,
+            metric.custom_load_metric == null,
+            metric.predefined_scaling_metric == null,
+            metric.custom_scaling_metric == null,
+          ])
+          : alltrue([
+            (metric.predefined_load_metric != null) != (metric.custom_load_metric != null),
+            (metric.predefined_scaling_metric != null) != (metric.custom_scaling_metric != null),
+          ])
+        )
       ]
     ]))
-    error_message = "Valid values for `metrics.type` are ${join(", ", [for type in local.predictive_predefined_metric_types : "`${type}`"])}."
+    error_message = "Each of `metrics` requires either `predefined_metric_pair`, or one load metric (`predefined_load_metric` or `custom_load_metric`) and one scaling metric (`predefined_scaling_metric` or `custom_scaling_metric`)."
   }
   validation {
     condition = alltrue(flatten([
       for policy in var.predictive_scaling_policies : [
-        for metric in policy.metrics :
-        contains(["ALBRequestCount", "ALBRequestCountPerTarget", "TotalALBRequestCount"], metric.type) == (metric.resource_label != null)
+        for metric in policy.metrics : [
+          for spec in [metric.predefined_metric_pair, metric.predefined_load_metric, metric.predefined_scaling_metric] :
+          contains(local.predictive_predefined_metric_types, spec.type)
+          if spec != null
+        ]
       ]
     ]))
-    error_message = "`metrics.resource_label` is required when `metrics.type` is `ALBRequestCount`, `ALBRequestCountPerTarget` or `TotalALBRequestCount`, and cannot be set otherwise."
+    error_message = "Valid values for `type` of `predefined_metric_pair`, `predefined_load_metric` and `predefined_scaling_metric` are ${join(", ", [for type in local.predictive_predefined_metric_types : "`${type}`"])}."
+  }
+  validation {
+    condition = alltrue(flatten([
+      for policy in var.predictive_scaling_policies : [
+        for metric in policy.metrics : [
+          for spec in [metric.predefined_metric_pair, metric.predefined_load_metric, metric.predefined_scaling_metric] :
+          contains(["ALBRequestCount", "ALBRequestCountPerTarget", "TotalALBRequestCount"], spec.type) == (spec.resource_label != null)
+          if spec != null
+        ]
+      ]
+    ]))
+    error_message = "`resource_label` of `predefined_metric_pair`, `predefined_load_metric` and `predefined_scaling_metric` is required when `type` is `ALBRequestCount`, `ALBRequestCountPerTarget` or `TotalALBRequestCount`, and cannot be set otherwise."
+  }
+  validation {
+    condition = alltrue(flatten([
+      for policy in var.predictive_scaling_policies : [
+        for metric in policy.metrics : [
+          for queries in [metric.custom_load_metric, metric.custom_scaling_metric, metric.custom_capacity_metric] :
+          length(queries) > 0
+          if queries != null
+        ]
+      ]
+    ]))
+    error_message = "`custom_load_metric`, `custom_scaling_metric` and `custom_capacity_metric` require at least one query if provided."
+  }
+  validation {
+    condition = alltrue(flatten([
+      for policy in var.predictive_scaling_policies : [
+        for metric in policy.metrics : [
+          for queries in [metric.custom_load_metric, metric.custom_scaling_metric, metric.custom_capacity_metric] : [
+            for query in queries :
+            (query.expression != null) != (query.metric != null)
+          ]
+          if queries != null
+        ]
+      ]
+    ]))
+    error_message = "Each query of `custom_load_metric`, `custom_scaling_metric` and `custom_capacity_metric` requires exactly one of `expression` or `metric`."
   }
   validation {
     condition = alltrue([
