@@ -91,15 +91,26 @@ variable "target_tracking_policies" {
   (Optional) A list of target tracking scaling policies for the scalable target. A target tracking policy adjusts the capacity in proportion to keep a metric at the target value. Application Auto Scaling creates and manages the CloudWatch alarms of the policy. Not supported by EMR (`elasticmapreduce`). Each item of `target_tracking_policies` as defined below.
     (Required) `name` - The name of the scaling policy. Must be unique across `target_tracking_policies`, `step_scaling_policies` and `predictive_scaling_policies`.
     (Required) `target_value` - The target value for the metric.
-    (Optional) `predefined_metric` - The predefined metric to track. Exactly one of `predefined_metric` or `custom_metric` is required. `predefined_metric` as defined below.
+    (Optional) `predefined_metric` - The predefined metric to track. Exactly one of `predefined_metric`, `custom_metric` or `custom_metric_queries` is required. `predefined_metric` as defined below.
       (Required) `type` - The type of the predefined metric, such as `ECSServiceAverageCPUUtilization`, `ALBRequestCountPerTarget`, `DynamoDBReadCapacityUtilization`, `RDSReaderAverageCPUUtilization` and `KafkaBrokerStorageUtilization`.
       (Optional) `resource_label` - The resource label to identify the target group for `ALBRequestCountPerTarget`, in the format `{load-balancer-arn-suffix}/{target-group-arn-suffix}`. Required when `type` is `ALBRequestCountPerTarget`, and cannot be set otherwise.
-    (Optional) `custom_metric` - The CloudWatch metric to track. Exactly one of `predefined_metric` or `custom_metric` is required. The metric must change in inverse proportion to the capacity. `custom_metric` as defined below.
+    (Optional) `custom_metric` - The CloudWatch metric to track. Exactly one of `predefined_metric`, `custom_metric` or `custom_metric_queries` is required. The metric must change in inverse proportion to the capacity. `custom_metric` as defined below.
       (Required) `namespace` - The namespace of the metric.
       (Required) `name` - The name of the metric.
       (Optional) `dimensions` - A map of the dimensions of the metric. Defaults to `{}`.
       (Optional) `statistic` - The statistic of the metric. Valid values are `Average`, `Minimum`, `Maximum`, `SampleCount` and `Sum`. Defaults to `Average`.
       (Optional) `unit` - The unit of the metric. If provided, must match the unit of the published metric.
+    (Optional) `custom_metric_queries` - A list of CloudWatch metric data queries to track the result of a metric math expression, such as the backlog per task. Exactly one of `predefined_metric`, `custom_metric` or `custom_metric_queries` is required. The final expression must return a single time series that changes in inverse proportion to the capacity. Not supported by `cassandra`, `dynamodb`, `kafka` and `neptune`. Each item of `custom_metric_queries` as defined below.
+      (Required) `id` - A short name of the query, unique in the policy, to refer to the query in `expression`. Must start with a lowercase letter, and contain only letters, numbers and underscores.
+      (Optional) `expression` - A math expression on the other queries, such as `m1 / m2`. Exactly one of `expression` or `metric` is required.
+      (Optional) `metric` - The CloudWatch metric to query. Exactly one of `expression` or `metric` is required. `metric` as defined below.
+        (Required) `namespace` - The namespace of the metric.
+        (Required) `name` - The name of the metric.
+        (Optional) `dimensions` - A map of the dimensions of the metric. Defaults to `{}`.
+        (Required) `statistic` - The statistic of the metric, such as `Average` and `Sum`.
+        (Optional) `unit` - The unit of the metric. If provided, must match the unit of the published metric.
+      (Optional) `label` - A human-readable label of the query.
+      (Optional) `return_data` - Whether the query returns the data of the metric to track. Set `true` only for the final expression and `false` for the others. If not provided, `true` is used.
     (Optional) `scale_in` - The configuration for the scale-in of the policy. `scale_in` as defined below.
       (Optional) `enabled` - Whether the policy can scale in. If `false`, the policy only scales out. Scale-in cannot be enabled for MSK broker storage. Defaults to `true`.
       (Optional) `cooldown_period` - The amount of time, in seconds, during which another scale-in is blocked after a scale-in activity. A scale-out during this period ends it. If not provided, the default of the service is used, such as `300` for ECS and `0` for DynamoDB.
@@ -120,6 +131,19 @@ variable "target_tracking_policies" {
       statistic  = optional(string, "Average")
       unit       = optional(string)
     }))
+    custom_metric_queries = optional(list(object({
+      id         = string
+      expression = optional(string)
+      metric = optional(object({
+        namespace  = string
+        name       = string
+        dimensions = optional(map(string), {})
+        statistic  = string
+        unit       = optional(string)
+      }))
+      label       = optional(string)
+      return_data = optional(bool)
+    })))
     scale_in = optional(object({
       enabled         = optional(bool, true)
       cooldown_period = optional(number)
@@ -141,9 +165,41 @@ variable "target_tracking_policies" {
   validation {
     condition = alltrue([
       for policy in var.target_tracking_policies :
-      (policy.predefined_metric != null) != (policy.custom_metric != null)
+      length([
+        for metric in [policy.predefined_metric, policy.custom_metric, policy.custom_metric_queries] :
+        metric
+        if metric != null
+      ]) == 1
     ])
-    error_message = "Each of `target_tracking_policies` requires exactly one of `predefined_metric` or `custom_metric`."
+    error_message = "Each of `target_tracking_policies` requires exactly one of `predefined_metric`, `custom_metric` or `custom_metric_queries`."
+  }
+  validation {
+    condition = (!contains(keys(local.scalable_dimensions), var.service_namespace)
+      || alltrue([
+        for policy in var.target_tracking_policies :
+        policy.custom_metric_queries == null
+      ])
+      || contains(local.target_tracking_metric_math_service_namespaces, var.service_namespace)
+    )
+    error_message = "`custom_metric_queries` is not supported for the `${var.service_namespace}` service namespace. Supported service namespaces are ${join(", ", [for namespace in sort(local.target_tracking_metric_math_service_namespaces) : "`${namespace}`"])}."
+  }
+  validation {
+    condition = alltrue([
+      for policy in var.target_tracking_policies :
+      length(policy.custom_metric_queries) > 0
+      if policy.custom_metric_queries != null
+    ])
+    error_message = "`custom_metric_queries` requires at least one query if provided."
+  }
+  validation {
+    condition = alltrue(flatten([
+      for policy in var.target_tracking_policies : [
+        for query in policy.custom_metric_queries :
+        (query.expression != null) != (query.metric != null)
+      ]
+      if policy.custom_metric_queries != null
+    ]))
+    error_message = "Each query of `custom_metric_queries` requires exactly one of `expression` or `metric`."
   }
   validation {
     condition = alltrue([

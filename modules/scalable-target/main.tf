@@ -135,6 +135,10 @@ locals {
     "StepScaling"           = setsubtract(keys(local.scalable_dimensions), ["cassandra", "comprehend", "dynamodb", "elasticache", "kafka", "lambda", "neptune"])
     "PredictiveScaling"     = ["ecs"]
   }
+
+  # Service namespaces that support metric math in target tracking scaling policies.
+  # https://docs.aws.amazon.com/autoscaling/application/userguide/application-auto-scaling-target-tracking-metric-math.html#metric-math-limitations
+  target_tracking_metric_math_service_namespaces = setsubtract(local.policy_service_namespaces["TargetTrackingScaling"], ["cassandra", "dynamodb", "kafka", "neptune"])
 }
 
 locals {
