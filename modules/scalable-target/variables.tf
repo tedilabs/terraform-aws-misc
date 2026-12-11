@@ -164,10 +164,7 @@ variable "target_tracking_policies" {
   validation {
     condition = alltrue([
       for policy in var.target_tracking_policies :
-      (
-        (policy.predefined_metric.type == "ALBRequestCountPerTarget" && policy.predefined_metric.resource_label != null)
-        || (policy.predefined_metric.type != "ALBRequestCountPerTarget" && policy.predefined_metric.resource_label == null)
-      )
+      (policy.predefined_metric.type == "ALBRequestCountPerTarget") == (policy.predefined_metric.resource_label != null)
       if policy.predefined_metric != null
     ])
     error_message = "`predefined_metric.resource_label` is required when `predefined_metric.type` is `ALBRequestCountPerTarget`, and cannot be set otherwise."
@@ -302,10 +299,7 @@ variable "predictive_scaling_policies" {
     condition = alltrue(flatten([
       for policy in var.predictive_scaling_policies : [
         for metric in policy.metrics :
-        (
-          (contains(["ALBRequestCount", "ALBRequestCountPerTarget", "TotalALBRequestCount"], metric.type) && metric.resource_label != null)
-          || (!contains(["ALBRequestCount", "ALBRequestCountPerTarget", "TotalALBRequestCount"], metric.type) && metric.resource_label == null)
-        )
+        contains(["ALBRequestCount", "ALBRequestCountPerTarget", "TotalALBRequestCount"], metric.type) == (metric.resource_label != null)
       ]
     ]))
     error_message = "`metrics.resource_label` is required when `metrics.type` is `ALBRequestCount`, `ALBRequestCountPerTarget` or `TotalALBRequestCount`, and cannot be set otherwise."
