@@ -74,10 +74,11 @@ resource "aws_appautoscaling_scheduled_action" "this" {
 
   region = aws_appautoscaling_target.this.region
 
-  name               = each.key
   service_namespace  = aws_appautoscaling_target.this.service_namespace
   resource_id        = aws_appautoscaling_target.this.resource_id
   scalable_dimension = aws_appautoscaling_target.this.scalable_dimension
+
+  name = each.key
 
   schedule   = each.value.schedule
   timezone   = each.value.timezone
