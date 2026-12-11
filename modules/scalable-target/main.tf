@@ -76,6 +76,58 @@ locals {
 }
 
 locals {
+  # Predefined metric types of target tracking scaling policies.
+  # https://docs.aws.amazon.com/autoscaling/application/APIReference/API_PredefinedMetricSpecification.html
+  target_tracking_predefined_metric_types = [
+    "ALBRequestCountPerTarget",
+    "AppStreamAverageCapacityUtilization",
+    "CassandraReadCapacityUtilization",
+    "CassandraWriteCapacityUtilization",
+    "ComprehendInferenceUtilization",
+    "DynamoDBReadCapacityUtilization",
+    "DynamoDBWriteCapacityUtilization",
+    "EC2SpotFleetRequestAverageCPUUtilization",
+    "EC2SpotFleetRequestAverageNetworkIn",
+    "EC2SpotFleetRequestAverageNetworkOut",
+    "ECSServiceAverageCPUUtilization",
+    "ECSServiceAverageCPUUtilizationHighResolution",
+    "ECSServiceAverageMemoryUtilization",
+    "ECSServiceAverageMemoryUtilizationHighResolution",
+    "ElastiCacheDatabaseCapacityUsageCountedForEvictPercentage",
+    "ElastiCacheDatabaseMemoryUsageCountedForEvictPercentage",
+    "ElastiCacheDatabaseMemoryUsagePercentage",
+    "ElastiCacheEngineCPUUtilization",
+    "ElastiCachePrimaryEngineCPUUtilization",
+    "ElastiCacheReplicaEngineCPUUtilization",
+    "KafkaBrokerStorageUtilization",
+    "LambdaProvisionedConcurrencyUtilization",
+    "NeptuneReaderAverageCPUUtilization",
+    "RDSReaderAverageCPUUtilization",
+    "RDSReaderAverageDatabaseConnections",
+    "SageMakerInferenceComponentConcurrentRequestsPerCopyHighResolution",
+    "SageMakerInferenceComponentInvocationsPerCopy",
+    "SageMakerVariantConcurrentRequestsPerModelHighResolution",
+    "SageMakerVariantInvocationsPerInstance",
+    "SageMakerVariantProvisionedConcurrencyUtilization",
+    "WorkSpacesAverageUserSessionsCapacityUtilization",
+  ]
+
+  # Predefined metric pair types of predictive scaling policies.
+  # https://docs.aws.amazon.com/autoscaling/application/APIReference/API_PredictiveScalingPredefinedMetricPairSpecification.html
+  predictive_predefined_metric_types = [
+    "ALBRequestCount",
+    "ALBRequestCountPerTarget",
+    "ECSServiceAverageCPUUtilization",
+    "ECSServiceAverageMemoryUtilization",
+    "ECSServiceCPUUtilization",
+    "ECSServiceMemoryUtilization",
+    "ECSServiceTotalCPUUtilization",
+    "ECSServiceTotalMemoryUtilization",
+    "TotalALBRequestCount",
+  ]
+}
+
+locals {
   policy_names = concat(
     var.target_tracking_policies[*].name,
     var.step_scaling_policies[*].name,

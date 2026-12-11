@@ -146,6 +146,14 @@ variable "target_tracking_policies" {
     ])
     error_message = "Valid values for `custom_metric.statistic` are `Average`, `Minimum`, `Maximum`, `SampleCount` and `Sum`."
   }
+  validation {
+    condition = alltrue([
+      for policy in var.target_tracking_policies :
+      contains(local.target_tracking_predefined_metric_types, policy.predefined_metric.type)
+      if policy.predefined_metric != null
+    ])
+    error_message = "Valid values for `predefined_metric.type` are ${join(", ", [for type in local.target_tracking_predefined_metric_types : "`${type}`"])}."
+  }
 }
 
 variable "step_scaling_policies" {
@@ -248,6 +256,15 @@ variable "predictive_scaling_policies" {
       length(policy.metrics) > 0
     ])
     error_message = "Each of `predictive_scaling_policies` requires at least one item in `metrics`."
+  }
+  validation {
+    condition = alltrue(flatten([
+      for policy in var.predictive_scaling_policies : [
+        for metric in policy.metrics :
+        contains(local.predictive_predefined_metric_types, metric.type)
+      ]
+    ]))
+    error_message = "Valid values for `metrics.type` are ${join(", ", [for type in local.predictive_predefined_metric_types : "`${type}`"])}."
   }
   validation {
     condition = alltrue([
