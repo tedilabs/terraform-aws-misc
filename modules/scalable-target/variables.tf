@@ -314,10 +314,18 @@ variable "predictive_scaling_policies" {
   validation {
     condition = alltrue([
       for policy in var.predictive_scaling_policies :
-      floor(policy.scheduling_buffer_time) == policy.scheduling_buffer_time && policy.scheduling_buffer_time >= 0 && policy.scheduling_buffer_time <= 3600
+      floor(policy.scheduling_buffer_time) == policy.scheduling_buffer_time
       if policy.scheduling_buffer_time != null
     ])
-    error_message = "`scheduling_buffer_time` must be an integer from `0` to `3600`."
+    error_message = "`scheduling_buffer_time` must be an integer."
+  }
+  validation {
+    condition = alltrue([
+      for policy in var.predictive_scaling_policies :
+      policy.scheduling_buffer_time >= 0 && policy.scheduling_buffer_time <= 3600
+      if policy.scheduling_buffer_time != null
+    ])
+    error_message = "`scheduling_buffer_time` must be from `0` to `3600`."
   }
   validation {
     condition = alltrue([
