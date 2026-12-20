@@ -34,6 +34,7 @@ Terraform Modules from [this package](https://github.com/tedilabs/terraform-aws-
 
 - [scalable-target-dynamodb-table](./examples/scalable-target-dynamodb-table)
 - [scalable-target-ecs-service](./examples/scalable-target-ecs-service)
+- [scalable-target-ecs-service-alb](./examples/scalable-target-ecs-service-alb)
 - [scalable-target-ecs-service-metric-math](./examples/scalable-target-ecs-service-metric-math)
 
 
