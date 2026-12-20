@@ -269,7 +269,7 @@ variable "predictive_scaling_policies" {
           (Required) `statistic` - The statistic of the metric, such as `Average` and `Sum`.
           (Optional) `unit` - The unit of the metric. If provided, must match the unit of the published metric.
         (Optional) `label` - A human-readable label of the query.
-        (Optional) `return_data` - Whether the query returns the data of the metric. With math expressions, set `true` only for the final expression and `false` for the others. If not provided, `true` is used.
+        (Optional) `return_data` - Whether the query returns the data of the metric. With math expressions, set `true` only for the final expression and `false` for the others. Defaults to `true`.
       (Optional) `custom_scaling_metric` - A list of CloudWatch metric data queries for the scaling metric. Each item is the same as an item of `custom_load_metric`.
       (Optional) `custom_capacity_metric` - A list of CloudWatch metric data queries for the capacity of the scalable target, such as the number of running tasks. Each item is the same as an item of `custom_load_metric`.
     (Optional) `mode` - The mode of the predictive scaling policy. Valid values are `ForecastOnly` and `ForecastAndScale`. Start with `ForecastOnly` to evaluate the forecast before it scales the capacity. Defaults to `ForecastOnly`.
@@ -304,7 +304,7 @@ variable "predictive_scaling_policies" {
           unit       = optional(string)
         }))
         label       = optional(string)
-        return_data = optional(bool)
+        return_data = optional(bool, true)
       })))
       custom_scaling_metric = optional(list(object({
         id         = string
@@ -317,7 +317,7 @@ variable "predictive_scaling_policies" {
           unit       = optional(string)
         }))
         label       = optional(string)
-        return_data = optional(bool)
+        return_data = optional(bool, true)
       })))
       custom_capacity_metric = optional(list(object({
         id         = string
@@ -330,7 +330,7 @@ variable "predictive_scaling_policies" {
           unit       = optional(string)
         }))
         label       = optional(string)
-        return_data = optional(bool)
+        return_data = optional(bool, true)
       })))
     }))
     mode                         = optional(string, "ForecastOnly")
