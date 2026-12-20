@@ -110,7 +110,7 @@ variable "target_tracking_policies" {
         (Required) `statistic` - The statistic of the metric, such as `Average` and `Sum`.
         (Optional) `unit` - The unit of the metric. If provided, must match the unit of the published metric.
       (Optional) `label` - A human-readable label of the query.
-      (Optional) `return_data` - Whether the query returns the data of the metric to track. Set `true` only for the final expression and `false` for the others. If not provided, `true` is used.
+      (Optional) `return_data` - Whether the query returns the data of the metric to track. With math expressions, set `true` only for the final expression and `false` for the others. Defaults to `true`.
     (Optional) `scale_in` - The configuration for the scale-in of the policy. `scale_in` as defined below.
       (Optional) `enabled` - Whether the policy can scale in. If `false`, the policy only scales out. Scale-in cannot be enabled for MSK broker storage. Defaults to `true`.
       (Optional) `cooldown_period` - The amount of time, in seconds, during which another scale-in is blocked after a scale-in activity. A scale-out during this period ends it. If not provided, the default of the service is used, such as `300` for ECS and `0` for DynamoDB.
@@ -142,7 +142,7 @@ variable "target_tracking_policies" {
         unit       = optional(string)
       }))
       label       = optional(string)
-      return_data = optional(bool)
+      return_data = optional(bool, true)
     })))
     scale_in = optional(object({
       enabled         = optional(bool, true)
