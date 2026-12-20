@@ -128,12 +128,15 @@ locals {
 }
 
 locals {
-  # Service namespaces that support each scaling policy type.
+  # Service namespaces that support each scaling policy type, and `custom_metric_data_queries` of target tracking scaling policies.
   # https://docs.aws.amazon.com/autoscaling/application/APIReference/API_PutScalingPolicy.html
   policy_service_namespaces = {
     "TargetTrackingScaling" = setsubtract(keys(local.scalable_dimensions), ["elasticmapreduce"])
     "StepScaling"           = setsubtract(keys(local.scalable_dimensions), ["cassandra", "comprehend", "dynamodb", "elasticache", "kafka", "lambda", "neptune"])
     "PredictiveScaling"     = ["ecs"]
+
+    # https://docs.aws.amazon.com/autoscaling/application/userguide/application-auto-scaling-target-tracking-metric-math.html#metric-math-limitations
+    "TargetTrackingScalingCustomMetricDataQueries" = setsubtract(keys(local.scalable_dimensions), ["cassandra", "dynamodb", "elasticmapreduce", "kafka", "neptune"])
   }
 }
 
