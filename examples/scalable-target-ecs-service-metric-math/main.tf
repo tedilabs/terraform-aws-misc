@@ -133,7 +133,7 @@ module "scalable_target" {
     {
       name         = "${local.name}-utilization-p90"
       target_value = 70
-      custom_metric_queries = [
+      custom_metric_data_queries = [
         {
           id = "utilization"
           metric = {
@@ -153,7 +153,7 @@ module "scalable_target" {
     {
       name         = "${local.name}-high-priority-backlog-per-task"
       target_value = 10
-      custom_metric_queries = [
+      custom_metric_data_queries = [
         {
           id    = "high"
           label = "The number of messages in the high-priority queue"
@@ -195,7 +195,7 @@ module "scalable_target" {
     {
       name         = "${local.name}-total-backlog-per-task"
       target_value = 100
-      custom_metric_queries = [
+      custom_metric_data_queries = [
         {
           id    = "high"
           label = "The number of messages in the high-priority queue"

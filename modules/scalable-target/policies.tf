@@ -57,7 +57,7 @@ resource "aws_appautoscaling_policy" "target_tracking" {
     }
 
     dynamic "customized_metric_specification" {
-      for_each = each.value.custom_metric_queries != null ? [each.value.custom_metric_queries] : []
+      for_each = each.value.custom_metric_data_queries != null ? [each.value.custom_metric_data_queries] : []
       iterator = queries
 
       content {

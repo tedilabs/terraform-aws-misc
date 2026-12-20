@@ -87,7 +87,7 @@ output "target_tracking_policies" {
         }
         : null
       )
-      custom_metric_queries = (length(policy.target_tracking_scaling_policy_configuration[0].customized_metric_specification) > 0
+      custom_metric_data_queries = (length(policy.target_tracking_scaling_policy_configuration[0].customized_metric_specification) > 0
         && length(try(policy.target_tracking_scaling_policy_configuration[0].customized_metric_specification[0].metrics, [])) > 0
         ? [
           for query in policy.target_tracking_scaling_policy_configuration[0].customized_metric_specification[0].metrics : {
