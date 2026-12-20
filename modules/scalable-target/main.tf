@@ -136,7 +136,7 @@ locals {
     "PredictiveScaling"     = ["ecs"]
 
     # https://docs.aws.amazon.com/autoscaling/application/userguide/application-auto-scaling-target-tracking-metric-math.html#metric-math-limitations
-    "TargetTrackingScaling.custom_metric_data_queries" = setsubtract(keys(local.scalable_dimensions), ["cassandra", "dynamodb", "elasticmapreduce", "kafka", "neptune"])
+    "TargetTrackingScalingCustomMetricDataQueries" = setsubtract(keys(local.scalable_dimensions), ["cassandra", "dynamodb", "elasticmapreduce", "kafka", "neptune"])
   }
 }
 

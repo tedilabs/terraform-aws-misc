@@ -179,9 +179,9 @@ variable "target_tracking_policies" {
         for policy in var.target_tracking_policies :
         policy.custom_metric_data_queries == null
       ])
-      || contains(local.policy_service_namespaces["TargetTrackingScaling.custom_metric_data_queries"], var.service_namespace)
+      || contains(local.policy_service_namespaces["TargetTrackingScalingCustomMetricDataQueries"], var.service_namespace)
     )
-    error_message = "`custom_metric_data_queries` is not supported for the `${var.service_namespace}` service namespace. Supported service namespaces are ${join(", ", [for namespace in sort(local.policy_service_namespaces["TargetTrackingScaling.custom_metric_data_queries"]) : "`${namespace}`"])}."
+    error_message = "`custom_metric_data_queries` is not supported for the `${var.service_namespace}` service namespace. Supported service namespaces are ${join(", ", [for namespace in sort(local.policy_service_namespaces["TargetTrackingScalingCustomMetricDataQueries"]) : "`${namespace}`"])}."
   }
   validation {
     condition = alltrue([
