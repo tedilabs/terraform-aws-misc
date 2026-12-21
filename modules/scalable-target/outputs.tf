@@ -152,8 +152,12 @@ output "predictive_scaling_policies" {
     for name, policy in aws_appautoscaling_policy.predictive :
     name => merge(
       {
-        arn  = policy.arn
-        name = policy.name
+        arn                          = policy.arn
+        name                         = policy.name
+        mode                         = policy.predictive_scaling_policy_configuration[0].mode
+        scheduling_buffer_time       = policy.predictive_scaling_policy_configuration[0].scheduling_buffer_time
+        max_capacity_breach_behavior = policy.predictive_scaling_policy_configuration[0].max_capacity_breach_behavior
+        max_capacity_buffer          = policy.predictive_scaling_policy_configuration[0].max_capacity_buffer
       },
       one([
         for metric in policy.predictive_scaling_policy_configuration[0].metric_specification : merge(
@@ -207,12 +211,6 @@ output "predictive_scaling_policies" {
           },
         )
       ]),
-      {
-        mode                         = policy.predictive_scaling_policy_configuration[0].mode
-        scheduling_buffer_time       = policy.predictive_scaling_policy_configuration[0].scheduling_buffer_time
-        max_capacity_breach_behavior = policy.predictive_scaling_policy_configuration[0].max_capacity_breach_behavior
-        max_capacity_buffer          = policy.predictive_scaling_policy_configuration[0].max_capacity_buffer
-      },
     )
   }
 }
