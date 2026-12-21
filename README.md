@@ -7,7 +7,6 @@
 Terraform module which creates resources for misc services on AWS.
 
 - [resource-group](./modules/resource-group)
-- [s3-archive-bucket](./modules/s3-archive-bucket)
 - [scalable-target](./modules/scalable-target)
 - [sqs-aws-event-queue](./modules/sqs-aws-event-queue)
 
@@ -22,8 +21,6 @@ Terraform Modules from [this package](https://github.com/tedilabs/terraform-aws-
   - Scheduled Action
 - **AWS Resource Groups**
   - Resource Group
-- **AWS S3 (Simple Storage Service)**
-  - Archive Bucket
 - **AWS SQS (Simple Queue Service)**
   - AWS Event Queue
 

@@ -4,11 +4,6 @@
   - any-glob-to-any-file:
     - modules/resource-group/**/*
 
-":floppy_disk: s3-archive-bucket":
-- changed-files:
-  - any-glob-to-any-file:
-    - modules/s3-archive-bucket/**/*
-
 ":floppy_disk: scalable-target":
 - changed-files:
   - any-glob-to-any-file:
