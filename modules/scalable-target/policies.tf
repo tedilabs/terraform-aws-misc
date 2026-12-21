@@ -167,16 +167,168 @@ resource "aws_appautoscaling_policy" "predictive" {
     max_capacity_breach_behavior = each.value.max_capacity_breach_behavior
     max_capacity_buffer          = each.value.max_capacity_buffer
 
-    dynamic "metric_specification" {
-      for_each = each.value.metrics
-      iterator = metric
+    metric_specification {
+      target_value = each.value.target_value
 
-      content {
-        target_value = metric.value.target_value
+      dynamic "predefined_metric_pair_specification" {
+        for_each = each.value.predefined_metric_pair != null ? [each.value.predefined_metric_pair] : []
+        iterator = spec
 
-        predefined_metric_pair_specification {
-          predefined_metric_type = metric.value.type
-          resource_label         = metric.value.resource_label
+        content {
+          predefined_metric_type = spec.value.type
+          resource_label         = spec.value.resource_label
+        }
+      }
+
+      dynamic "predefined_load_metric_specification" {
+        for_each = each.value.predefined_load_metric != null ? [each.value.predefined_load_metric] : []
+        iterator = spec
+
+        content {
+          predefined_metric_type = spec.value.type
+          resource_label         = spec.value.resource_label
+        }
+      }
+
+      dynamic "predefined_scaling_metric_specification" {
+        for_each = each.value.predefined_scaling_metric != null ? [each.value.predefined_scaling_metric] : []
+        iterator = spec
+
+        content {
+          predefined_metric_type = spec.value.type
+          resource_label         = spec.value.resource_label
+        }
+      }
+
+      dynamic "customized_load_metric_specification" {
+        for_each = each.value.custom_load_metric_data_queries != null ? [each.value.custom_load_metric_data_queries] : []
+        iterator = spec
+
+        content {
+          dynamic "metric_data_query" {
+            for_each = spec.value
+            iterator = query
+
+            content {
+              id          = query.value.id
+              expression  = query.value.expression
+              label       = query.value.label
+              return_data = query.value.return_data
+
+              dynamic "metric_stat" {
+                for_each = query.value.metric != null ? [query.value.metric] : []
+                iterator = stat
+
+                content {
+                  stat = stat.value.statistic
+                  unit = stat.value.unit
+
+                  metric {
+                    namespace   = stat.value.namespace
+                    metric_name = stat.value.name
+
+                    dynamic "dimension" {
+                      for_each = stat.value.dimensions
+                      iterator = dimension
+
+                      content {
+                        name  = dimension.key
+                        value = dimension.value
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+
+      dynamic "customized_scaling_metric_specification" {
+        for_each = each.value.custom_scaling_metric_data_queries != null ? [each.value.custom_scaling_metric_data_queries] : []
+        iterator = spec
+
+        content {
+          dynamic "metric_data_query" {
+            for_each = spec.value
+            iterator = query
+
+            content {
+              id          = query.value.id
+              expression  = query.value.expression
+              label       = query.value.label
+              return_data = query.value.return_data
+
+              dynamic "metric_stat" {
+                for_each = query.value.metric != null ? [query.value.metric] : []
+                iterator = stat
+
+                content {
+                  stat = stat.value.statistic
+                  unit = stat.value.unit
+
+                  metric {
+                    namespace   = stat.value.namespace
+                    metric_name = stat.value.name
+
+                    dynamic "dimension" {
+                      for_each = stat.value.dimensions
+                      iterator = dimension
+
+                      content {
+                        name  = dimension.key
+                        value = dimension.value
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+
+      dynamic "customized_capacity_metric_specification" {
+        for_each = each.value.custom_capacity_metric_data_queries != null ? [each.value.custom_capacity_metric_data_queries] : []
+        iterator = spec
+
+        content {
+          dynamic "metric_data_query" {
+            for_each = spec.value
+            iterator = query
+
+            content {
+              id          = query.value.id
+              expression  = query.value.expression
+              label       = query.value.label
+              return_data = query.value.return_data
+
+              dynamic "metric_stat" {
+                for_each = query.value.metric != null ? [query.value.metric] : []
+                iterator = stat
+
+                content {
+                  stat = stat.value.statistic
+                  unit = stat.value.unit
+
+                  metric {
+                    namespace   = stat.value.namespace
+                    metric_name = stat.value.name
+
+                    dynamic "dimension" {
+                      for_each = stat.value.dimensions
+                      iterator = dimension
+
+                      content {
+                        name  = dimension.key
+                        value = dimension.value
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     }

@@ -112,7 +112,7 @@ locals {
     "WorkSpacesAverageUserSessionsCapacityUtilization",
   ]
 
-  # Predefined metric pair types of predictive scaling policies.
+  # Predefined metric types of predictive scaling policies, for metric pairs, load metrics and scaling metrics.
   # https://docs.aws.amazon.com/autoscaling/application/APIReference/API_PredictiveScalingPredefinedMetricPairSpecification.html
   predictive_predefined_metric_types = [
     "ALBRequestCount",
