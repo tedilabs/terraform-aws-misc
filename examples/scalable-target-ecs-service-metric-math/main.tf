@@ -258,7 +258,7 @@ module "scalable_target" {
     {
       name         = "${local.name}-messages-forecast"
       target_value = 60
-      custom_load_metric = [
+      custom_load_metric_data_queries = [
         {
           id    = "high"
           label = "The number of messages sent to the high-priority queue"
@@ -292,7 +292,7 @@ module "scalable_target" {
           return_data = true
         },
       ]
-      custom_scaling_metric = [
+      custom_scaling_metric_data_queries = [
         {
           id = "utilization"
           metric = {
@@ -305,7 +305,7 @@ module "scalable_target" {
           }
         },
       ]
-      custom_capacity_metric = [
+      custom_capacity_metric_data_queries = [
         {
           id = "tasks"
           metric = {

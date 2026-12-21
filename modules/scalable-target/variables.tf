@@ -302,7 +302,7 @@ variable "step_scaling_policies" {
 
 variable "predictive_scaling_policies" {
   description = <<EOF
-  (Optional) A list of predictive scaling policies for the scalable target. A predictive scaling policy forecasts the load from the metric history and scales out ahead of it. Only supported by ECS services (`ecs`). Each item requires either `predefined_metric_pair`, or one load metric (`predefined_load_metric` or `custom_load_metric`) and one scaling metric (`predefined_scaling_metric` or `custom_scaling_metric`). Each item of `predictive_scaling_policies` as defined below.
+  (Optional) A list of predictive scaling policies for the scalable target. A predictive scaling policy forecasts the load from the metric history and scales out ahead of it. Only supported by ECS services (`ecs`). Each item requires either `predefined_metric_pair`, or one load metric (`predefined_load_metric` or `custom_load_metric_data_queries`) and one scaling metric (`predefined_scaling_metric` or `custom_scaling_metric_data_queries`). Each item of `predictive_scaling_policies` as defined below.
     (Required) `name` - The name of the scaling policy. Must be unique across `target_tracking_policies`, `step_scaling_policies` and `predictive_scaling_policies`.
     (Required) `target_value` - The target value for the scaling metric.
     (Optional) `predefined_metric_pair` - The predefined pair of a load metric and a scaling metric. `predefined_metric_pair` as defined below.
@@ -314,7 +314,7 @@ variable "predictive_scaling_policies" {
     (Optional) `predefined_scaling_metric` - The predefined scaling metric, the utilization to keep at `target_value`. `predefined_scaling_metric` as defined below.
       (Required) `type` - The type of the predefined scaling metric, such as `ECSServiceAverageCPUUtilization` and `ALBRequestCountPerTarget`.
       (Optional) `resource_label` - The resource label to identify the target group for the ALB metrics, in the format `{load-balancer-arn-suffix}/{target-group-arn-suffix}`. Required when `type` is `ALBRequestCount`, `ALBRequestCountPerTarget` or `TotalALBRequestCount`, and cannot be set otherwise.
-    (Optional) `custom_load_metric` - A list of CloudWatch metric data queries for the load metric. Each item of `custom_load_metric` as defined below.
+    (Optional) `custom_load_metric_data_queries` - A list of CloudWatch metric data queries for the load metric. Each item of `custom_load_metric_data_queries` as defined below.
       (Required) `id` - A short name of the query, unique in the policy, to refer to the query in `expression`. Must start with a lowercase letter, and contain only letters, numbers and underscores.
       (Optional) `expression` - A math expression on the other queries, such as `m1 + m2`. Exactly one of `expression` or `metric` is required.
       (Optional) `metric` - The CloudWatch metric to query. Exactly one of `expression` or `metric` is required. `metric` as defined below.
@@ -325,8 +325,8 @@ variable "predictive_scaling_policies" {
         (Optional) `unit` - The unit of the metric. If provided, must match the unit of the published metric.
       (Optional) `label` - A human-readable label of the query.
       (Optional) `return_data` - Whether the query returns the data of the metric. With math expressions, set `true` only for the final expression and `false` for the others. Defaults to `true`.
-    (Optional) `custom_scaling_metric` - A list of CloudWatch metric data queries for the scaling metric. Each item is the same as an item of `custom_load_metric`.
-    (Optional) `custom_capacity_metric` - A list of CloudWatch metric data queries for the capacity of the scalable target, such as the number of running tasks. Each item is the same as an item of `custom_load_metric`.
+    (Optional) `custom_scaling_metric_data_queries` - A list of CloudWatch metric data queries for the scaling metric. Each item is the same as an item of `custom_load_metric_data_queries`.
+    (Optional) `custom_capacity_metric_data_queries` - A list of CloudWatch metric data queries for the capacity of the scalable target, such as the number of running tasks. Each item is the same as an item of `custom_load_metric_data_queries`.
     (Optional) `mode` - The mode of the predictive scaling policy. Valid values are `ForecastOnly` and `ForecastAndScale`. Start with `ForecastOnly` to evaluate the forecast before it scales the capacity. Defaults to `ForecastOnly`.
     (Optional) `scheduling_buffer_time` - The amount of time, in seconds, to scale out ahead of the forecast. Valid values are from `0` to `3600`. If not provided, `300` is used.
     (Optional) `max_capacity_breach_behavior` - The behavior when the forecast capacity approaches or exceeds `max_capacity`. Valid values are `HonorMaxCapacity` and `IncreaseMaxCapacity`. Defaults to `HonorMaxCapacity`.
@@ -347,7 +347,7 @@ variable "predictive_scaling_policies" {
       type           = string
       resource_label = optional(string)
     }))
-    custom_load_metric = optional(list(object({
+    custom_load_metric_data_queries = optional(list(object({
       id         = string
       expression = optional(string)
       metric = optional(object({
@@ -360,7 +360,7 @@ variable "predictive_scaling_policies" {
       label       = optional(string)
       return_data = optional(bool, true)
     })))
-    custom_scaling_metric = optional(list(object({
+    custom_scaling_metric_data_queries = optional(list(object({
       id         = string
       expression = optional(string)
       metric = optional(object({
@@ -373,7 +373,7 @@ variable "predictive_scaling_policies" {
       label       = optional(string)
       return_data = optional(bool, true)
     })))
-    custom_capacity_metric = optional(list(object({
+    custom_capacity_metric_data_queries = optional(list(object({
       id         = string
       expression = optional(string)
       metric = optional(object({
@@ -407,17 +407,17 @@ variable "predictive_scaling_policies" {
       (policy.predefined_metric_pair != null
         ? alltrue([
           policy.predefined_load_metric == null,
-          policy.custom_load_metric == null,
+          policy.custom_load_metric_data_queries == null,
           policy.predefined_scaling_metric == null,
-          policy.custom_scaling_metric == null,
+          policy.custom_scaling_metric_data_queries == null,
         ])
         : alltrue([
-          (policy.predefined_load_metric != null) != (policy.custom_load_metric != null),
-          (policy.predefined_scaling_metric != null) != (policy.custom_scaling_metric != null),
+          (policy.predefined_load_metric != null) != (policy.custom_load_metric_data_queries != null),
+          (policy.predefined_scaling_metric != null) != (policy.custom_scaling_metric_data_queries != null),
         ])
       )
     ])
-    error_message = "Each of `predictive_scaling_policies` requires either `predefined_metric_pair`, or one load metric (`predefined_load_metric` or `custom_load_metric`) and one scaling metric (`predefined_scaling_metric` or `custom_scaling_metric`)."
+    error_message = "Each of `predictive_scaling_policies` requires either `predefined_metric_pair`, or one load metric (`predefined_load_metric` or `custom_load_metric_data_queries`) and one scaling metric (`predefined_scaling_metric` or `custom_scaling_metric_data_queries`)."
   }
   validation {
     condition = alltrue(flatten([
@@ -442,24 +442,24 @@ variable "predictive_scaling_policies" {
   validation {
     condition = alltrue(flatten([
       for policy in var.predictive_scaling_policies : [
-        for queries in [policy.custom_load_metric, policy.custom_scaling_metric, policy.custom_capacity_metric] :
+        for queries in [policy.custom_load_metric_data_queries, policy.custom_scaling_metric_data_queries, policy.custom_capacity_metric_data_queries] :
         length(queries) > 0
         if queries != null
       ]
     ]))
-    error_message = "`custom_load_metric`, `custom_scaling_metric` and `custom_capacity_metric` require at least one query if provided."
+    error_message = "`custom_load_metric_data_queries`, `custom_scaling_metric_data_queries` and `custom_capacity_metric_data_queries` require at least one query if provided."
   }
   validation {
     condition = alltrue(flatten([
       for policy in var.predictive_scaling_policies : [
-        for queries in [policy.custom_load_metric, policy.custom_scaling_metric, policy.custom_capacity_metric] : [
+        for queries in [policy.custom_load_metric_data_queries, policy.custom_scaling_metric_data_queries, policy.custom_capacity_metric_data_queries] : [
           for query in queries :
           (query.expression != null) != (query.metric != null)
         ]
         if queries != null
       ]
     ]))
-    error_message = "Each query of `custom_load_metric`, `custom_scaling_metric` and `custom_capacity_metric` requires exactly one of `expression` or `metric`."
+    error_message = "Each query of `custom_load_metric_data_queries`, `custom_scaling_metric_data_queries` and `custom_capacity_metric_data_queries` requires exactly one of `expression` or `metric`."
   }
   validation {
     condition = alltrue([

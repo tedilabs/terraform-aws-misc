@@ -176,9 +176,9 @@ output "predictive_scaling_policies" {
           },
           {
             for key, block in {
-              custom_load_metric     = "customized_load_metric_specification"
-              custom_scaling_metric  = "customized_scaling_metric_specification"
-              custom_capacity_metric = "customized_capacity_metric_specification"
+              custom_load_metric_data_queries     = "customized_load_metric_specification"
+              custom_scaling_metric_data_queries  = "customized_scaling_metric_specification"
+              custom_capacity_metric_data_queries = "customized_capacity_metric_specification"
             } :
             key => (length(metric[block]) > 0
               ? [

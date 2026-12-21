@@ -201,7 +201,7 @@ resource "aws_appautoscaling_policy" "predictive" {
       }
 
       dynamic "customized_load_metric_specification" {
-        for_each = each.value.custom_load_metric != null ? [each.value.custom_load_metric] : []
+        for_each = each.value.custom_load_metric_data_queries != null ? [each.value.custom_load_metric_data_queries] : []
         iterator = spec
 
         content {
@@ -245,7 +245,7 @@ resource "aws_appautoscaling_policy" "predictive" {
       }
 
       dynamic "customized_scaling_metric_specification" {
-        for_each = each.value.custom_scaling_metric != null ? [each.value.custom_scaling_metric] : []
+        for_each = each.value.custom_scaling_metric_data_queries != null ? [each.value.custom_scaling_metric_data_queries] : []
         iterator = spec
 
         content {
@@ -289,7 +289,7 @@ resource "aws_appautoscaling_policy" "predictive" {
       }
 
       dynamic "customized_capacity_metric_specification" {
-        for_each = each.value.custom_capacity_metric != null ? [each.value.custom_capacity_metric] : []
+        for_each = each.value.custom_capacity_metric_data_queries != null ? [each.value.custom_capacity_metric_data_queries] : []
         iterator = spec
 
         content {
