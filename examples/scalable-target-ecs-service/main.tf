@@ -140,15 +140,11 @@ module "scalable_target" {
   # Forecast the CPU load without scaling. Switch `mode` to `ForecastAndScale` after evaluating the forecast.
   predictive_scaling_policies = [
     {
-      name = "${local.name}-cpu-forecast"
-      metrics = [
-        {
-          target_value = 60
-          predefined_metric_pair = {
-            type = "ECSServiceCPUUtilization"
-          }
-        },
-      ]
+      name         = "${local.name}-cpu-forecast"
+      target_value = 60
+      predefined_metric_pair = {
+        type = "ECSServiceCPUUtilization"
+      }
       mode                   = "ForecastOnly"
       scheduling_buffer_time = 600
     },

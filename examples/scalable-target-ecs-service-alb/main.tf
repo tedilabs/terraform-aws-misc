@@ -209,19 +209,15 @@ module "scalable_target" {
   # Unlike `predefined_metric_pair`, the load metric and the scaling metric can be of different types.
   predictive_scaling_policies = [
     {
-      name = "${local.name}-requests-forecast"
-      metrics = [
-        {
-          target_value = 60
-          predefined_load_metric = {
-            type           = "TotalALBRequestCount"
-            resource_label = "${module.alb.arn_suffix}/${module.target_group.arn_suffix}"
-          }
-          predefined_scaling_metric = {
-            type = "ECSServiceAverageCPUUtilization"
-          }
-        },
-      ]
+      name         = "${local.name}-requests-forecast"
+      target_value = 60
+      predefined_load_metric = {
+        type           = "TotalALBRequestCount"
+        resource_label = "${module.alb.arn_suffix}/${module.target_group.arn_suffix}"
+      }
+      predefined_scaling_metric = {
+        type = "ECSServiceAverageCPUUtilization"
+      }
       mode = "ForecastOnly"
     },
   ]

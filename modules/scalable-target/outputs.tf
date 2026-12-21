@@ -150,10 +150,12 @@ output "predictive_scaling_policies" {
   description = "A map of the predictive scaling policies for the scalable target. Each key is the name of the policy."
   value = {
     for name, policy in aws_appautoscaling_policy.predictive :
-    name => {
-      arn  = policy.arn
-      name = policy.name
-      metrics = [
+    name => merge(
+      {
+        arn  = policy.arn
+        name = policy.name
+      },
+      one([
         for metric in policy.predictive_scaling_policy_configuration[0].metric_specification : merge(
           {
             target_value = tonumber(metric.target_value)
@@ -204,12 +206,14 @@ output "predictive_scaling_policies" {
             )
           },
         )
-      ]
-      mode                         = policy.predictive_scaling_policy_configuration[0].mode
-      scheduling_buffer_time       = policy.predictive_scaling_policy_configuration[0].scheduling_buffer_time
-      max_capacity_breach_behavior = policy.predictive_scaling_policy_configuration[0].max_capacity_breach_behavior
-      max_capacity_buffer          = policy.predictive_scaling_policy_configuration[0].max_capacity_buffer
-    }
+      ]),
+      {
+        mode                         = policy.predictive_scaling_policy_configuration[0].mode
+        scheduling_buffer_time       = policy.predictive_scaling_policy_configuration[0].scheduling_buffer_time
+        max_capacity_breach_behavior = policy.predictive_scaling_policy_configuration[0].max_capacity_breach_behavior
+        max_capacity_buffer          = policy.predictive_scaling_policy_configuration[0].max_capacity_buffer
+      },
+    )
   }
 }
 

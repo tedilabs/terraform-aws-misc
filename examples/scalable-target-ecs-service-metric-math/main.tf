@@ -256,71 +256,67 @@ module "scalable_target" {
   # Forecast the messages sent to both queues, and keep the average utilization of the tasks at 60 percent.
   predictive_scaling_policies = [
     {
-      name = "${local.name}-messages-forecast"
-      metrics = [
+      name         = "${local.name}-messages-forecast"
+      target_value = 60
+      custom_load_metric = [
         {
-          target_value = 60
-          custom_load_metric = [
-            {
-              id    = "high"
-              label = "The number of messages sent to the high-priority queue"
-              metric = {
-                namespace = "AWS/SQS"
-                name      = "NumberOfMessagesSent"
-                dimensions = {
-                  QueueName = aws_sqs_queue.this["high"].name
-                }
-                statistic = "Sum"
-              }
-              return_data = false
-            },
-            {
-              id    = "low"
-              label = "The number of messages sent to the low-priority queue"
-              metric = {
-                namespace = "AWS/SQS"
-                name      = "NumberOfMessagesSent"
-                dimensions = {
-                  QueueName = aws_sqs_queue.this["low"].name
-                }
-                statistic = "Sum"
-              }
-              return_data = false
-            },
-            {
-              id          = "messages"
-              label       = "The number of messages sent to both queues"
-              expression  = "FILL(high, 0) + FILL(low, 0)"
-              return_data = true
-            },
-          ]
-          custom_scaling_metric = [
-            {
-              id = "utilization"
-              metric = {
-                namespace = "QueueWorker"
-                name      = "WorkerUtilization"
-                dimensions = {
-                  ServiceName = module.service.name
-                }
-                statistic = "Average"
-              }
-            },
-          ]
-          custom_capacity_metric = [
-            {
-              id = "tasks"
-              metric = {
-                namespace = "ECS/ContainerInsights"
-                name      = "RunningTaskCount"
-                dimensions = {
-                  ClusterName = module.cluster.name
-                  ServiceName = module.service.name
-                }
-                statistic = "Average"
-              }
-            },
-          ]
+          id    = "high"
+          label = "The number of messages sent to the high-priority queue"
+          metric = {
+            namespace = "AWS/SQS"
+            name      = "NumberOfMessagesSent"
+            dimensions = {
+              QueueName = aws_sqs_queue.this["high"].name
+            }
+            statistic = "Sum"
+          }
+          return_data = false
+        },
+        {
+          id    = "low"
+          label = "The number of messages sent to the low-priority queue"
+          metric = {
+            namespace = "AWS/SQS"
+            name      = "NumberOfMessagesSent"
+            dimensions = {
+              QueueName = aws_sqs_queue.this["low"].name
+            }
+            statistic = "Sum"
+          }
+          return_data = false
+        },
+        {
+          id          = "messages"
+          label       = "The number of messages sent to both queues"
+          expression  = "FILL(high, 0) + FILL(low, 0)"
+          return_data = true
+        },
+      ]
+      custom_scaling_metric = [
+        {
+          id = "utilization"
+          metric = {
+            namespace = "QueueWorker"
+            name      = "WorkerUtilization"
+            dimensions = {
+              ServiceName = module.service.name
+            }
+            statistic = "Average"
+          }
+        },
+      ]
+      custom_capacity_metric = [
+        {
+          id = "tasks"
+          metric = {
+            namespace = "ECS/ContainerInsights"
+            name      = "RunningTaskCount"
+            dimensions = {
+              ClusterName = module.cluster.name
+              ServiceName = module.service.name
+            }
+            statistic = "Average"
+          }
         },
       ]
       mode = "ForecastOnly"
